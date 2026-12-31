@@ -19,8 +19,8 @@ class SabiServers {
   SabiServers._();
 
   static final own = ServerConfig(
-      idServer: 'ir.sahebkarami.ir',
-      key: 'JOzulE4v5DAeRBciIDNXUPy5wj6gNhTh5vnOnJ4KXbI=');
+      idServer: 'desk.bisimonlineapp.ir',
+      key: 'ebYiSwer2LjwDJ2VNyWO7XrALNpDDrCE2Q1x7hbUEyY=');
   static final public = ServerConfig(
       idServer: 'rs-ny.rustdesk.com',
       key: 'OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=');

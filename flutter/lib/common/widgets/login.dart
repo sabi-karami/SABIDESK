@@ -960,7 +960,9 @@ Future<bool?> _openLoginDialog() async {
         MouseRegion(
           onEnter: (_) => setState(() => isCloseHovered = true),
           onExit: (_) => setState(() => isCloseHovered = false),
-          child: InkWell(
+          child: Padding(
+              padding: const EdgeInsetsDirectional.only(top: 10, end: 15),
+              child: InkWell(
             child: Icon(
               Icons.close,
               size: 25,
@@ -977,11 +979,12 @@ Future<bool?> _openLoginDialog() async {
             onTap: onDialogCancel,
             hoverColor: Colors.red,
             borderRadius: BorderRadius.circular(5),
-          ),
-        ).marginOnly(top: 10, right: 15),
+          )),
+        ),
       ],
     );
-    final titlePadding = EdgeInsets.fromLTRB(MyTheme.dialogPadding, 0, 0, 0);
+    final titlePadding =
+        EdgeInsetsDirectional.only(start: MyTheme.dialogPadding);
 
     return CustomAlertDialog(
       title: title,

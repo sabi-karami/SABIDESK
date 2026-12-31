@@ -195,7 +195,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             SettingsTabKey.display => _TabInfo(tab, 'Display', '🖥️'),
             SettingsTabKey.account => _TabInfo(tab, 'Account', '🙂'),
             SettingsTabKey.printer => _TabInfo(tab, 'Printer', '🖨️'),
-            SettingsTabKey.about => _TabInfo(tab, 'About', 'ℹ️'),
+            SettingsTabKey.about => _TabInfo(tab, 'About', '💡'),
           }
       ];
 

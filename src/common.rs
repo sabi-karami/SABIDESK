@@ -1319,10 +1319,10 @@ fn get_api_server_(api: String, custom: String) -> String {
 }
 
 /// The server SABIDESK uses unless the user picks another one.
-pub const SABI_ID_SERVER: &str = "ir.sahebkarami.ir";
-const SABI_KEY: &str = "JOzulE4v5DAeRBciIDNXUPy5wj6gNhTh5vnOnJ4KXbI=";
+pub const SABI_ID_SERVER: &str = "desk.bisimonlineapp.ir";
+const SABI_KEY: &str = "ebYiSwer2LjwDJ2VNyWO7XrALNpDDrCE2Q1x7hbUEyY=";
 /// Sign-in and saved computers live here, whichever ID server is in use.
-pub const ACCOUNT_SERVER: &str = "https://ir.sahebkarami.ir:8443";
+pub const ACCOUNT_SERVER: &str = "https://desk.bisimonlineapp.ir:8443";
 
 fn url_host(url: &str) -> Option<String> {
     let parsed = url::Url::parse(url)
@@ -3359,12 +3359,12 @@ mod tests {
         for url in [
             ACCOUNT_SERVER,
             SABI_ID_SERVER,
-            "ir.sahebkarami.ir:21116",
-            "IR.sahebkarami.ir.",
+            "desk.bisimonlineapp.ir:21116",
+            "DESK.bisimonlineapp.ir.",
         ] {
             assert!(is_account_server(url), "{url}");
         }
-        for url in ["", "ir.sahebkarami.ir.evil.test", "x@evil.test"] {
+        for url in ["", "desk.bisimonlineapp.ir.evil.test", "x@evil.test"] {
             assert!(!is_account_server(url), "{url}");
         }
     }
@@ -3397,7 +3397,7 @@ mod tests {
         ));
         // Passwords must not travel through whichever ID server is in use.
         assert!(!should_use_tcp_proxy_for_api_url(
-            "https://ir.sahebkarami.ir:8443/api/login",
+            "https://desk.bisimonlineapp.ir:8443/api/login",
             ACCOUNT_SERVER
         ));
         assert!(!should_use_tcp_proxy_for_api_url(

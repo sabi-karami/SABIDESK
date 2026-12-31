@@ -7,7 +7,7 @@ DB = os.path.join(os.environ.get("STATE_DIRECTORY", "."), "accounts.db")
 MAX_BODY = 1024 * 1024
 TOKEN_DAYS = 180
 NAME = re.compile(r"[A-Za-z0-9_.-]{3,32}")
-hash_slots = threading.Semaphore(4)
+hash_slots = threading.Semaphore(2)
 attempts, attempts_lock = {}, threading.Lock()
 
 
