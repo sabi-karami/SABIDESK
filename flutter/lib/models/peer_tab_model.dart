@@ -31,7 +31,7 @@ class PeerTabModel with ChangeNotifier {
     'Address book',
     'Accessible devices',
   ];
-  static const List<String> emojis = ['🕘', '❤️', '📡', '⭐', '👥'];
+  static const List<String> emojis = ['🕘', '❤️', '📡', '⭐', '🤝'];
   static const List<IconData> icons = [
     Icons.access_time_filled,
     Icons.star,

@@ -23,7 +23,7 @@ TextDirection sabiTextDirection(String text) =>
         ? TextDirection.rtl
         : TextDirection.ltr;
 
-/// An emoji that keeps its own height, so Persian text beside it stays put.
+/// A 3D emoji. Drawn from a picture, because Windows only has flat ones.
 class SabiEmoji extends StatelessWidget {
   const SabiEmoji(this.emoji, {Key? key, this.size = 18}) : super(key: key);
 
@@ -32,10 +32,21 @@ class SabiEmoji extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: Text(emoji,
-            textDirection: TextDirection.ltr,
-            style: TextStyle(fontSize: size, height: 1.15)),
+        child: Image.asset(
+          asset,
+          width: size * 1.3,
+          height: size * 1.3,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => Text(emoji,
+              textDirection: TextDirection.ltr,
+              style: TextStyle(fontSize: size, height: 1.15)),
+        ),
       );
+
+  /// Named after the code points, without the "draw me in colour" mark.
+  String get asset =>
+      'assets/emoji/${emoji.runes.where((r) => r != 0xFE0F).map((r) => r.toRadixString(16)).join('-')}.png';
 }
 
 /// Something solid that stands [depth] above the page and sinks when pressed.
@@ -593,7 +604,7 @@ class ThisComputerCard extends StatelessWidget {
                 width: double.infinity,
                 child: SabiButton(
                     label: strings.startService,
-                    emoji: '⚡',
+                    emoji: '🔋',
                     filled: true,
                     onTap: onStartService),
               )
@@ -733,15 +744,16 @@ class _StatusTextState extends State<_StatusText> {
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
-        Text(title,
-            textAlign: align,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-                fontSize: 17,
-                height: 1.35,
-                fontWeight: FontWeight.w900,
-                color: p.text)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(title,
+              maxLines: 1,
+              style: TextStyle(
+                  fontSize: 17,
+                  height: 1.35,
+                  fontWeight: FontWeight.w900,
+                  color: p.text)),
+        ),
         Text(hint,
             textAlign: align,
             maxLines: 2,
@@ -1119,7 +1131,7 @@ class SabiFooter extends StatelessWidget {
                 radius: 11,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  SabiEmoji(account.isEmpty ? '👤' : '😎', size: 13),
+                  SabiEmoji(account.isEmpty ? '🙂' : '😎', size: 13),
                   const SizedBox(width: 7),
                   Flexible(
                     child: ExcludeSemantics(
@@ -1642,12 +1654,18 @@ class SabiSetupView extends StatelessWidget {
                       onPressed: onLicence,
                       style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 4)),
-                      child: Text('📜  ${strings.setupLicence}',
-                          style: TextStyle(
-                              fontSize: 12.5,
-                              height: 1.4,
-                              decoration: TextDecoration.underline,
-                              color: p.muted)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const SabiEmoji('📜', size: 14),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(strings.setupLicence,
+                              style: TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                  decoration: TextDecoration.underline,
+                                  color: p.muted)),
+                        ),
+                      ]),
                     ),
                   ),
                   const Spacer(),

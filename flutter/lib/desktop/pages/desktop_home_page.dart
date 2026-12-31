@@ -105,7 +105,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (settings && keys.contains(SettingsTabKey.safety))
           page('🔐', strings.security, SettingsTabKey.safety),
         if (!bind.isDisableAccount())
-          SabiDockItem('👤', strings.account, openSabiAccount),
+          SabiDockItem('🙂', strings.account, openSabiAccount),
         if (settings)
           SabiDockItem('⚙️', strings.settings, DesktopTabPage.onAddSetting),
       ],

@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../common.dart';
 import '../../sabi/sabi_bind.dart';
 import '../../sabi/sabi_dialogs.dart';
+import '../../sabi/sabi_ui.dart';
 import '../../consts.dart';
 import './dialog.dart';
 import './oidc_auth_status.dart';
@@ -1013,7 +1014,11 @@ Future<bool?> _openLoginDialog() async {
                     close(null);
                     signUpDialog();
                   },
-            child: Text('🎟️  ${sabiStrings().noAccount}'),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const SabiEmoji('🎟️', size: 15),
+              const SizedBox(width: 8),
+              Flexible(child: Text(sabiStrings().noAccount)),
+            ]),
           ),
         ],
       ),

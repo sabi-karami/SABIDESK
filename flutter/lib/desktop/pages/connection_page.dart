@@ -342,7 +342,7 @@ class _ConnectionPageState extends State<ConnectionPage>
           // `connect` routes this through the desktop path only.
           if (isDesktop && !isTcpTunnelingMenuHidden())
             SabiAction(
-                '🔌', strings.tunnel, (_) => onConnect(isTcpTunneling: true)),
+                '🔗', strings.tunnel, (_) => onConnect(isTcpTunneling: true)),
           SabiAction(
               '🙋', strings.askApproval, (at) => _showApprovalMenu(context, at)),
         ],

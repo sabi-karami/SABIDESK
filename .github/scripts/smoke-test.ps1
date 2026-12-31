@@ -12,6 +12,29 @@ function Shot($name) {
   $bmp.Save((Join-Path (Resolve-Path smoke) "$name.png"))
   $g.Dispose(); $bmp.Dispose()
 }
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class Win {
+  [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
+}
+'@
+# Negative offsets count from the right or the bottom edge.
+function Click($x, $y) {
+  $w = Get-Process SABIDESK | Where-Object MainWindowTitle | Select-Object -First 1
+  $r = New-Object Win+R
+  [Win]::GetWindowRect($w.MainWindowHandle, [ref]$r) | Out-Null
+  [Win]::SetForegroundWindow($w.MainWindowHandle) | Out-Null
+  $px = if ($x -lt 0) { $r.Rt + $x } else { $r.L + $x }
+  $py = if ($y -lt 0) { $r.B + $y } else { $r.T + $y }
+  [Win]::SetCursorPos($px, $py) | Out-Null
+  Start-Sleep -Milliseconds 400
+  [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80
+  [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 4
+}
 function Wait-For($what, [scriptblock]$test, $seconds) {
   $end = (Get-Date).AddSeconds($seconds)
   while ((Get-Date) -lt $end) { if (& $test) { Write-Host "OK: $what"; return }; Start-Sleep 1 }
@@ -32,6 +55,15 @@ Start-Process $Exe
 Wait-For 'the portable app opens a window' { Get-Process SABIDESK -ErrorAction SilentlyContinue | Where-Object MainWindowTitle } 90
 Start-Sleep 12
 Shot 'portable-fa'
+Get-Process SABIDESK -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 3
+
+# Setup page
+$setup = Join-Path $env:TEMP 'SABIDESK-install.exe'
+Copy-Item $Exe $setup
+Start-Process $setup
+Start-Sleep 20
+Shot 'setup-fa'
 Get-Process SABIDESK -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 3
 
@@ -61,9 +93,17 @@ Start-Process $installed
 Wait-For 'the installed app opens a window' { Get-Process SABIDESK -ErrorAction SilentlyContinue | Where-Object MainWindowTitle } 90
 Start-Sleep 15
 Shot 'installed-fa'
+Click 52 -25
+Shot 'signin-fa'
+[System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+Start-Sleep 2
+Click -34 337
+Shot 'settings-fa'
 Get-Process SABIDESK | Where-Object MainWindowTitle | Stop-Process -Force
 Start-Sleep 2
 Set-Language 'en'
 Start-Process $installed
 Start-Sleep 20
 Shot 'installed-en'
+Click 33 229
+Shot 'security-en'

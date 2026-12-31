@@ -193,7 +193,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             SettingsTabKey.safety => _TabInfo(tab, 'Security', '🔐'),
             SettingsTabKey.network => _TabInfo(tab, 'Network', '🛰️'),
             SettingsTabKey.display => _TabInfo(tab, 'Display', '🖥️'),
-            SettingsTabKey.account => _TabInfo(tab, 'Account', '👤'),
+            SettingsTabKey.account => _TabInfo(tab, 'Account', '🙂'),
             SettingsTabKey.printer => _TabInfo(tab, 'Printer', '🖨️'),
             SettingsTabKey.about => _TabInfo(tab, 'About', 'ℹ️'),
           }
@@ -2732,7 +2732,10 @@ class _AboutState extends State<_About> {
                                 'Based on RustDesk\n'
                                 'https://github.com/rustdesk/rustdesk\n'
                                 'Copyright © Purslane Tech Pte. Ltd.\n'
-                                '$license')),
+                                '$license\n\n'
+                                'Emoji: Fluent Emoji, MIT\n'
+                                'https://github.com/microsoft/fluentui-emoji\n'
+                                'Copyright © Microsoft Corporation')),
                       ]),
                     ],
                   ),
@@ -2820,9 +2823,9 @@ const _cardEmojis = {
   'Default trackpad speed': '👆',
   'Keyboard mode': '⌨️',
   'Default Codec': '🎞️',
-  'Privacy mode': '🕶️',
+  'Privacy mode': '🙈',
   'Other Default Options': '🧩',
-  'Account': '👤',
+  'Account': '🙂',
   'Incoming Print Jobs': '🖨️',
   'Outgoing Print Jobs': '📤',
   'ID': '🪪',

@@ -26,7 +26,7 @@ class SabiStrings {
 
   String get online => _t('آنلاین', 'Online');
   String get connecting => _t('در حال اتصال', 'Connecting');
-  String get offline => _t('منتظر سرور', 'Waiting for the server');
+  String get offline => _t('منتظر سرور', 'Waiting for server');
   String get stopped => _t('سرویس خاموش است', 'Service is off');
   String get startService => _t('روشن کردن سرویس', 'Start service');
 

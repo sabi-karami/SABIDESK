@@ -16,7 +16,7 @@
 - 👤 **حساب کاربری** با کد دعوت: سیستم‌های ذخیره‌شده‌ات را روی هر کامپیوتری ببین
 - 🔄 **به‌روزرسانی خودکار** با امضای دیجیتال، وقتی کسی وصل نیست
 - 💌 **کپی شناسه و رمز** در یک سیستم و **چسباندن و اتصال** در سیستم دیگر
-- 📁 انتقال فایل، 💻 ترمینال، 📷 دوربین و 🔌 تونل TCP
+- 📁 انتقال فایل، 💻 ترمینال، 📷 دوربین و 🔗 تونل TCP
 - 🚀 بعد از نصب همراه ویندوز بالا می‌آید، حتی پیش از ورود کاربر، و اگر از کار بیفتد دوباره راه می‌افتد
 
 > هر کسی که رمز را داشته باشد دسترسی کامل می‌گیرد. از «تنظیمات > امنیت» می‌شود محدودش کرد.
@@ -63,7 +63,7 @@ Remote desktop for Windows 10 and later (x64).
 - 👤 **Accounts** by invite code: see your saved computers wherever you sign in
 - 🔄 **Automatic updates**, signed, installed when nobody is connected
 - 💌 **Copy ID and password** on one computer, **paste and connect** on the other
-- 📁 Files, 💻 terminal, 📷 camera and 🔌 TCP tunnel
+- 📁 Files, 💻 terminal, 📷 camera and 🔗 TCP tunnel
 - 🚀 Starts with Windows, before anyone signs in, and comes back by itself after a crash
 
 > Anyone with the password gets full access. You can limit this in Settings > Security.

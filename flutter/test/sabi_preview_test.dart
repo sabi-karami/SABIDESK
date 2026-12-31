@@ -59,7 +59,7 @@ Widget _home({required bool fa, required SabiStatus status}) {
       SabiDockItem('🏠', s.home, _nothing, selected: true),
       SabiDockItem('🛰️', s.server, _nothing),
       SabiDockItem('🔐', s.security, _nothing),
-      SabiDockItem('👤', s.account, _nothing),
+      SabiDockItem('🙂', s.account, _nothing),
       SabiDockItem('⚙️', s.settings, _nothing),
     ], tail: [
       SabiDockItem('🌙', s.darkMode, _nothing),
@@ -96,7 +96,7 @@ Widget _home({required bool fa, required SabiStatus status}) {
             SabiAction('📁', s.files, _nowhere),
             SabiAction('💻', s.terminal, _nowhere),
             SabiAction('📷', s.camera, _nowhere),
-            SabiAction('🔌', s.tunnel, _nowhere),
+            SabiAction('🔗', s.tunnel, _nowhere),
             SabiAction('🙋', s.askApproval, _nowhere),
           ],
         ),
@@ -232,6 +232,11 @@ void main() {
       addTearDown(tester.view.reset);
       await tester
           .pumpWidget(_app(fa: shot.$1, dark: shot.$2, child: shot.$4));
+      await tester.runAsync(() async {
+        for (final e in find.byType(Image).evaluate().toList()) {
+          await precacheImage((e.widget as Image).image, e);
+        }
+      });
       await tester.pump(const Duration(milliseconds: 700));
       expect(tester.takeException(), isNull);
       if (autoUpdateGoldenFiles) {
