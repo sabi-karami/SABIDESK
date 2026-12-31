@@ -97,6 +97,28 @@ jobs:
         uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
         with:
           version: ${{ env.LLVM_VERSION }}
+      - name: Provide unzip
+        # The runner image has no unzip, which flutter-action calls as `unzip -q -o <zip> -d <dir>`.
+        shell: bash
+        run: |
+          if ! command -v unzip; then
+            mkdir -p "$RUNNER_TEMP/unzip-bin"
+            cat > "$RUNNER_TEMP/unzip-bin/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          set -e
+          dest=.
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift 2 ;;
+              -*) shift ;;
+              *) zip="$1"; shift ;;
+            esac
+          done
+          "/c/Program Files/7-Zip/7z.exe" x -y -bso0 -bsp0 "-o$(cygpath -w "$dest")" "$(cygpath -w "$zip")"
+          EOF
+            chmod +x "$RUNNER_TEMP/unzip-bin/unzip"
+            cygpath -w "$RUNNER_TEMP/unzip-bin" >> "$GITHUB_PATH"
+          fi
       - name: Install flutter
         uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
         with:
