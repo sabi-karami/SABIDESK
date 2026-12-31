@@ -1,0 +1,35 @@
+name: Release
+
+# Publishes the exe a finished SABIDESK run already built and tested.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The SABIDESK run to publish
+        required: true
+      tag:
+        description: Release tag, such as v1.0.0
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - run: |
+          [ "$(gh run view "$RUN_ID" --json conclusion -q .conclusion)" = success ]
+          sha=$(gh run view "$RUN_ID" --json headSha -q .headSha)
+          gh run download "$RUN_ID" -n SABIDESK-windows-x64 -D out
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          gh release create "$TAG" out/* --target "$sha" --title "SABIDESK ${TAG#v}" --notes-file docs/RELEASE.md

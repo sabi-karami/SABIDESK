@@ -16,6 +16,8 @@ import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/sabi/sabi_bind.dart';
+import 'package:flutter_hbb/sabi/sabi_ui.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_hbb/utils/platform_channel.dart';
 import 'package:get/get.dart';
@@ -23,7 +25,6 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
-import '../widgets/button.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -78,6 +79,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget buildLeftPane(BuildContext context) {
     final isIncomingOnly = bind.isIncomingOnly();
     final isOutgoingOnly = bind.isOutgoingOnly();
+    if (!isIncomingOnly && !isOutgoingOnly) {
+      return _buildIdentityPanel(context);
+    }
     final children = <Widget>[
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
       if (bind.isCustomClient())
@@ -174,6 +178,71 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               )
           ],
         ),
+      ),
+    );
+  }
+
+  bool? _wasOnline;
+  DateTime _statusSince = DateTime.now();
+
+  Widget _buildIdentityPanel(BuildContext context) {
+    final strings = sabiStrings();
+    void copy(String text) {
+      Clipboard.setData(ClipboardData(text: text));
+      showToast(translate('Copied'));
+    }
+
+    return ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Consumer<ServerModel>(
+        builder: (context, model, _) => Obx(() {
+          final status = svcStopped.value
+              ? SabiStatus.stopped
+              : switch (stateGlobal.svcStatus.value) {
+                  SvcStatus.ready => SabiStatus.online,
+                  SvcStatus.connecting => SabiStatus.connecting,
+                  SvcStatus.notReady => SabiStatus.offline,
+                };
+          final online = status == SabiStatus.online;
+          if (online != _wasOnline) {
+            _wasOnline = online;
+            _statusSince = DateTime.now();
+          }
+          final help = buildHelpCards(stateGlobal.updateUrl.value);
+          final oneTime = model.approveMode != 'click' &&
+              model.verificationMethod != kUsePermanentPassword;
+          return AnimatedBuilder(
+            animation: Listenable.merge([model.serverId, model.serverPasswd]),
+            builder: (context, _) => IdentityPanel(
+              strings: strings,
+              id: model.serverId.text,
+              password: model.serverPasswd.text,
+              status: status,
+              since: _statusSince,
+              onCopyId: () => copy(model.serverId.text),
+              onCopyInvite: () => copy(SabiInvite.encode(model.serverId.text,
+                  oneTime ? model.serverPasswd.text : null)),
+              onSettings: DesktopTabPage.onAddSetting,
+              onStartService: () => start_service(true),
+              onCopyPassword:
+                  oneTime ? () => copy(model.serverPasswd.text) : null,
+              onNewPassword:
+                  oneTime ? () => bind.mainUpdateTemporaryPassword() : null,
+              onPasswordSettings: bind.isDisableSettings()
+                  ? null
+                  : () =>
+                      DesktopSettingPage.switch2page(SettingsTabKey.safety),
+              notice: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  buildPresetPasswordWarning(),
+                  if (help is SabiNotice || help is Column) help,
+                ],
+              ),
+              footer: loadPowered(context),
+            ),
+          );
+        }),
       ),
     );
   }
@@ -618,99 +687,30 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       }
     }
 
-    return Stack(
-      children: [
-        Container(
-          margin: EdgeInsets.fromLTRB(
-              0, marginTop, 0, bind.isIncomingOnly() ? marginTop : 0),
-          child: Container(
-              decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
-                ],
-              )),
-              padding: EdgeInsets.all(20),
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: (title.isNotEmpty
-                          ? <Widget>[
-                              Center(
-                                  child: Text(
-                                translate(title),
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15),
-                              ).marginOnly(bottom: 6)),
-                            ]
-                          : <Widget>[]) +
-                      <Widget>[
-                        if (content.isNotEmpty)
-                          Text(
-                            translate(content),
-                            style: TextStyle(
-                                height: 1.5,
-                                color: Colors.white,
-                                fontWeight: FontWeight.normal,
-                                fontSize: 13),
-                          ).marginOnly(bottom: 20)
-                      ] +
-                      (btnText.isNotEmpty
-                          ? <Widget>[
-                              Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    FixedWidthButton(
-                                      width: 150,
-                                      padding: 8,
-                                      isOutline: true,
-                                      text: translate(btnText),
-                                      textColor: Colors.white,
-                                      borderColor: Colors.white,
-                                      textSize: 20,
-                                      radius: 10,
-                                      onTap: onPressed,
-                                    )
-                                  ])
-                            ]
-                          : <Widget>[]) +
-                      (help != null
-                          ? <Widget>[
-                              Center(
-                                  child: InkWell(
-                                      onTap: () async =>
-                                          await launchUrl(Uri.parse(link!)),
-                                      child: Text(
-                                        translate(help),
-                                        style: TextStyle(
-                                            decoration:
-                                                TextDecoration.underline,
-                                            color: Colors.white,
-                                            fontSize: 12),
-                                      )).marginOnly(top: 6)),
-                            ]
-                          : <Widget>[]))),
-        ),
-        if (closeButton != null && closeButton == true)
-          Positioned(
-            top: 18,
-            right: 0,
-            child: IconButton(
-              icon: Icon(
-                Icons.close,
-                color: Colors.white,
-                size: 20,
-              ),
-              onPressed: closeCard,
-            ),
-          ),
-      ],
+    final strings = sabiStrings();
+    final install = content == 'install_tip';
+    final card = SabiNotice(
+      title: install
+          ? strings.installTitle
+          : title.isEmpty
+              ? ''
+              : translate(title),
+      body: install
+          ? strings.installBody
+          : content.isEmpty
+              ? ''
+              : translate(content),
+      button: install
+          ? strings.installButton
+          : btnText.isEmpty
+              ? ''
+              : translate(btnText),
+      onTap: onPressed,
+      help: help == null ? null : translate(help),
+      onHelp: link == null ? null : () => launchUrl(Uri.parse(link)),
+      onClose: closeButton == true ? closeCard : null,
     );
+    return card;
   }
 
   @override

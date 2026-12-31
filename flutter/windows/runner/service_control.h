@@ -99,12 +99,28 @@ inline DWORD InstallService(const wchar_t* name, const wchar_t* executable,
   }
   ServiceHandle service(
       CreateServiceW(manager.get(), name, display_name.c_str(),
-                     SERVICE_START | DELETE, SERVICE_WIN32_OWN_PROCESS,
+                     SERVICE_START | SERVICE_CHANGE_CONFIG | DELETE,
+                     SERVICE_WIN32_OWN_PROCESS,
                      SERVICE_AUTO_START, SERVICE_ERROR_NORMAL,
                      binary_path.c_str(), nullptr,
                      nullptr, nullptr, nullptr, nullptr),
       CloseServiceHandle);
   const bool created = service != nullptr;
+  if (created) {
+    // Bring the service back by itself if it ever crashes.
+    SC_ACTION restarts[] = {{SC_ACTION_RESTART, 5000},
+                            {SC_ACTION_RESTART, 5000},
+                            {SC_ACTION_RESTART, 30000}};
+    SERVICE_FAILURE_ACTIONSW recovery{};
+    recovery.dwResetPeriod = 24 * 60 * 60;
+    recovery.cActions = 3;
+    recovery.lpsaActions = restarts;
+    if (!ChangeServiceConfig2W(service.get(), SERVICE_CONFIG_FAILURE_ACTIONS,
+                               &recovery)) {
+      std::fwprintf(stderr, L"Failed to set service recovery: %lu\n",
+                    GetLastError());
+    }
+  }
   // --after-install can reuse a registration. Preserve its executable and
   // account, as the previous create-then-start script did.
   if (!service && GetLastError() == ERROR_SERVICE_EXISTS) {

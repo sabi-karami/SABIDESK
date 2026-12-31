@@ -2515,7 +2515,34 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// What makes this build SABIDESK. A signed custom.txt can still override it.
+fn apply_sabidesk_defaults() {
+    *config::APP_NAME.write().unwrap() = "SABIDESK".to_owned();
+    // Whoever passes the password or approval check gets every permission.
+    config::DEFAULT_SETTINGS
+        .write()
+        .unwrap()
+        .insert("access-mode".to_owned(), "full".to_owned());
+    let mut local = config::DEFAULT_LOCAL_SETTINGS.write().unwrap();
+    for (k, v) in [
+        ("theme", "dark"),
+        (keys::OPTION_ENABLE_UDP_PUNCH, "Y"),
+        (keys::OPTION_ENABLE_IPV6_PUNCH, "Y"),
+    ] {
+        local.insert(k.to_owned(), v.to_owned());
+    }
+    let mut display = config::DEFAULT_DISPLAY_SETTINGS.write().unwrap();
+    for (k, v) in [
+        (keys::OPTION_IMAGE_QUALITY, "custom"),
+        (keys::OPTION_CUSTOM_IMAGE_QUALITY, "50"),
+        (keys::OPTION_CUSTOM_FPS, "60"),
+    ] {
+        display.insert(k.to_owned(), v.to_owned());
+    }
+}
+
 pub fn load_custom_client() {
+    apply_sabidesk_defaults();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

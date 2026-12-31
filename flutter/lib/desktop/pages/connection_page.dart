@@ -2,15 +2,16 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
+import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/sabi/sabi_bind.dart';
+import 'package:flutter_hbb/sabi/sabi_ui.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 
@@ -41,12 +42,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   double? get height => bind.isIncomingOnly() ? null : em * 3;
 
   void onUsePublicServerGuide() {
-    const url = "https://rustdesk.com/pricing";
-    canLaunchUrlString(url).then((can) {
-      if (can) {
-        launchUrlString(url);
-      }
-    });
+    DesktopSettingPage.switch2page(SettingsTabKey.network);
   }
 
   @override
@@ -66,6 +62,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   @override
   Widget build(BuildContext context) {
     final isIncomingOnly = bind.isIncomingOnly();
+    if (!isIncomingOnly) return _buildServerLine(context);
     startServiceWidget() => Offstage(
           offstage: !_svcStopped.value,
           child: InkWell(
@@ -153,6 +150,34 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
     ).paddingOnly(right: isIncomingOnly ? 8 : 0);
   }
 
+  Widget _buildServerLine(BuildContext context) {
+    final strings = sabiStrings();
+    final p = SabiPalette.of(context);
+    return Directionality(
+      textDirection: strings.fa ? TextDirection.rtl : TextDirection.ltr,
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 26),
+        child: Obx(() {
+          final public = _svcIsUsingPublicServer.value;
+          return Row(children: [
+            Icon(public ? Icons.public_rounded : Icons.dns_rounded,
+                size: 15, color: p.muted),
+            const SizedBox(width: 8),
+            Text(public ? strings.publicServer : strings.ownServer,
+                style: TextStyle(fontSize: 12.5, color: p.muted)),
+            if (public && !bind.isDisableSettings())
+              TextButton(
+                onPressed: onUsePublicServerGuide,
+                child: Text(strings.setServer,
+                    style: TextStyle(fontSize: 12.5, color: p.turquoise)),
+              ),
+          ]);
+        }),
+      ),
+    );
+  }
+
   _buildConnStatusMsg() {
     widget.onSvcStatusChanged?.call();
     return Text(
@@ -213,8 +238,6 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   // https://github.com/flutter/flutter/issues/157244
   Iterable<Peer> _autocompleteOpts = [];
-
-  final _menuOpen = false.obs;
 
   @override
   void initState() {
@@ -304,25 +327,59 @@ class _ConnectionPageState extends State<ConnectionPage>
   @override
   Widget build(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
+    final strings = sabiStrings();
     return Column(
       children: [
         Expanded(
             child: Column(
           children: [
-            Row(
-              children: [
-                Flexible(child: _buildRemoteIDTextField(context)),
-              ],
-            ).marginOnly(top: 22),
-            SizedBox(height: 12),
-            Divider().paddingOnly(right: 12),
-            Expanded(child: PeerTabPage()),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 24, 26, 18),
+              child: ConnectDeck(
+                strings: strings,
+                field: _buildRemoteIDTextField(context, strings),
+                onConnect: onConnect,
+                onPaste: _pasteAndConnect,
+                actions: [
+                  SabiAction(Icons.folder_rounded, strings.files,
+                      (_) => onConnect(isFileTransfer: true)),
+                  if (!isTerminalMenuHidden())
+                    SabiAction(Icons.terminal_rounded, strings.terminal,
+                        (_) => onConnect(isTerminal: true)),
+                  if (!isViewCameraMenuHidden())
+                    SabiAction(Icons.videocam_rounded, strings.camera,
+                        (_) => onConnect(isViewCamera: true)),
+                  // `connect` routes this through the desktop path only.
+                  if (isDesktop && !isTcpTunnelingMenuHidden())
+                    SabiAction(Icons.lan_rounded, strings.tunnel,
+                        (_) => onConnect(isTcpTunneling: true)),
+                  SabiAction(Icons.how_to_reg_rounded, strings.askApproval,
+                      (at) => _showApprovalMenu(context, at)),
+                ],
+              ),
+            ),
+            Expanded(
+                child: PeerTabPage()
+                    .paddingSymmetric(horizontal: 20)),
           ],
-        ).paddingOnly(left: 12.0)),
+        )),
         if (!isOutgoingOnly) const Divider(height: 1),
         if (!isOutgoingOnly) OnlineStatusWidget()
       ],
     );
+  }
+
+  /// Connects with what another SABIDESK copied, or a bare ID.
+  Future<void> _pasteAndConnect() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final invite = SabiInvite.parse(data?.text);
+    if (invite == null) {
+      showToast(sabiStrings().nothingToPaste);
+      return;
+    }
+    _idController.id = invite.id;
+    connect(context, invite.id, password: invite.password);
   }
 
   /// Callback for the connect button.
@@ -340,7 +397,7 @@ class _ConnectionPageState extends State<ConnectionPage>
         isTcpTunneling: isTcpTunneling);
   }
 
-  MenuEntrySubMenu<String> _requestApprovalMenu(BuildContext context) {
+  Future<void> _showApprovalMenu(BuildContext context, Offset at) async {
     MenuEntryButton<String> action(String title,
             {bool isFileTransfer = false,
             bool isViewCamera = false,
@@ -358,40 +415,35 @@ class _ConnectionPageState extends State<ConnectionPage>
           dismissOnClicked: true,
         );
 
-    return MenuEntrySubMenu<String>(
-      text: translate('Request approval'),
-      dismissParentOnCanceled: true,
-      padding: EdgeInsets.symmetric(horizontal: kDesktopMenuPadding.left),
-      arrowScale: MenuConfig.iconScale,
-      entries: [
+    await mod_menu.showMenu(
+      context: context,
+      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
+      elevation: 8,
+      items: [
         action('Connect'),
         action('Transfer file', isFileTransfer: true),
-        if (!isViewCameraMenuHidden()) action('View camera', isViewCamera: true),
+        if (!isViewCameraMenuHidden())
+          action('View camera', isViewCamera: true),
         if (!isTerminalMenuHidden())
           action('${translate('Terminal')} (beta)', isTerminal: true),
         if (isDesktop && !isTcpTunnelingMenuHidden())
           action('TCP tunneling', isTcpTunneling: true),
-      ],
+      ]
+          .expand((e) => e.build(
+              context,
+              const MenuConfig(
+                  commonColor: CustomPopupMenuTheme.commonColor,
+                  height: CustomPopupMenuTheme.height,
+                  dividerHeight: CustomPopupMenuTheme.dividerHeight)))
+          .toList(),
     );
   }
 
   /// UI for the remote ID TextField.
   /// Search for a peer.
-  Widget _buildRemoteIDTextField(BuildContext context) {
-    var w = Container(
-      width: 320 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-      decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
-      child: Ink(
-        child: Column(
-          children: [
-            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
-            Row(
-              children: [
-                Expanded(
-                    child: RawAutocomplete<Peer>(
+  Widget _buildRemoteIDTextField(BuildContext context, SabiStrings strings) {
+    final palette = SabiPalette.of(context);
+    return RawAutocomplete<Peer>(
                   optionsBuilder: (TextEditingValue textEditingValue) {
                     if (textEditingValue.text == '') {
                       _autocompleteOpts = const Iterable<Peer>.empty();
@@ -454,10 +506,13 @@ class _ConnectionPageState extends State<ConnectionPage>
                           enableSuggestions: false,
                           keyboardType: TextInputType.visiblePassword,
                           focusNode: fieldFocusNode,
+                          textDirection: TextDirection.ltr,
+                          textAlign:
+                              strings.fa ? TextAlign.right : TextAlign.left,
                           style: const TextStyle(
-                            fontFamily: 'WorkSans',
-                            fontSize: 22,
-                            height: 1.4,
+                            fontSize: 21,
+                            height: 1.3,
+                            fontWeight: FontWeight.w700,
                           ),
                           maxLines: 1,
                           cursorColor:
@@ -467,9 +522,20 @@ class _ConnectionPageState extends State<ConnectionPage>
                               counterText: '',
                               hintText: _idInputFocused.value
                                   ? null
-                                  : translate('Enter Remote ID'),
+                                  : strings.enterId,
+                              hintTextDirection: strings.fa
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                              hintStyle: TextStyle(
+                                  fontSize: 16,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w400,
+                                  color: palette.muted),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
                               contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 15, vertical: 13)),
+                                  horizontal: 14, vertical: 10)),
                           controller: fieldTextEditingController,
                           inputFormatters: [IDTextInputFormatter()],
                           onChanged: (v) {
@@ -519,7 +585,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                                 child: ConstrainedBox(
                                   constraints: BoxConstraints(
                                     maxHeight: maxHeight,
-                                    maxWidth: 319,
+                                    maxWidth: 420,
                                   ),
                                   child: _allPeersLoader.peers.isEmpty &&
                                           !_allPeersLoader.isPeersLoaded
@@ -547,122 +613,6 @@ class _ConnectionPageState extends State<ConnectionPage>
                               ))),
                     );
                   },
-                )),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 13.0),
-              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                SizedBox(
-                  height: 28.0,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      onConnect();
-                    },
-                    child: Text(translate("Connect")),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  height: 28.0,
-                  width: 28.0,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).dividerColor),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: StatefulBuilder(
-                      builder: (context, setState) {
-                        var offset = Offset(0, 0);
-                        return Obx(() => InkWell(
-                              child: _menuOpen.value
-                                  ? Transform.rotate(
-                                      angle: pi,
-                                      child: Icon(IconFont.more, size: 14),
-                                    )
-                                  : Icon(IconFont.more, size: 14),
-                              onTapDown: (e) {
-                                offset = e.globalPosition;
-                              },
-                              onTap: () async {
-                                _menuOpen.value = true;
-                                final x = offset.dx;
-                                final y = offset.dy;
-                                await mod_menu
-                                    .showMenu(
-                                  context: context,
-                                  position: RelativeRect.fromLTRB(x, y, x, y),
-                                  items: [
-                                    (
-                                      'Transfer file',
-                                      () => onConnect(isFileTransfer: true)
-                                    ),
-                                    if (!isViewCameraMenuHidden())
-                                      (
-                                        'View camera',
-                                        () => onConnect(isViewCamera: true)
-                                      ),
-                                    if (!isTerminalMenuHidden())
-                                      (
-                                        '${translate('Terminal')} (beta)',
-                                        () => onConnect(isTerminal: true)
-                                      ),
-                                    // `connect` routes this through the
-                                    // desktop path only; the peer card gates
-                                    // it the same way.
-                                    if (isDesktop && !isTcpTunnelingMenuHidden())
-                                      (
-                                        'TCP tunneling',
-                                        () => onConnect(isTcpTunneling: true)
-                                      ),
-                                  ]
-                                      .map<MenuEntryBase<String>>(
-                                          (e) => MenuEntryButton<String>(
-                                            childBuilder: (TextStyle? style) =>
-                                                Text(
-                                              translate(e.$1),
-                                              style: style,
-                                            ),
-                                            proc: () => e.$2(),
-                                            padding: EdgeInsets.symmetric(
-                                                horizontal:
-                                                    kDesktopMenuPadding.left),
-                                            dismissOnClicked: true,
-                                          ))
-                                      .followedBy([
-                                        MenuEntryDivider<String>(),
-                                        _requestApprovalMenu(context),
-                                      ])
-                                      .map((e) => e.build(
-                                          context,
-                                          const MenuConfig(
-                                              commonColor: CustomPopupMenuTheme
-                                                  .commonColor,
-                                              height:
-                                                  CustomPopupMenuTheme.height,
-                                              dividerHeight:
-                                                  CustomPopupMenuTheme
-                                                      .dividerHeight)))
-                                      .expand((i) => i)
-                                      .toList(),
-                                  elevation: 8,
-                                )
-                                    .then((_) {
-                                  _menuOpen.value = false;
-                                });
-                              },
-                            ));
-                      },
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-          ],
-        ),
-      ),
-    );
-    return Container(
-        constraints: const BoxConstraints(maxWidth: 600), child: w);
+                );
   }
 }
