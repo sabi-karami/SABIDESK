@@ -797,12 +797,15 @@ class ConnectDeck extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 12),
-          Row(children: [
-            for (var i = 0; i < actions.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(child: _ActionTile(actions[i])),
-            ],
-          ]),
+          LayoutBuilder(builder: (context, box) {
+            final stacked = box.maxWidth < 700;
+            return Row(children: [
+              for (var i = 0; i < actions.length; i++) ...[
+                if (i > 0) SizedBox(width: stacked ? 8 : 10),
+                Expanded(child: _ActionTile(actions[i], stacked: stacked)),
+              ],
+            ]);
+          }),
         ],
       ),
     );
@@ -810,9 +813,10 @@ class ConnectDeck extends StatelessWidget {
 }
 
 class _ActionTile extends StatefulWidget {
-  const _ActionTile(this.action);
+  const _ActionTile(this.action, {this.stacked = false});
 
   final SabiAction action;
+  final bool stacked;
 
   @override
   State<_ActionTile> createState() => _ActionTileState();
@@ -842,23 +846,32 @@ class _ActionTileState extends State<_ActionTile> {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          height: widget.stacked ? 62 : 48,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             color: _hot ? p.raised : p.surface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: _hot ? p.turquoise : p.line),
           ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(widget.action.icon, size: 19, color: p.turquoise),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(widget.action.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, height: 1.4, color: p.text)),
-            ),
-          ]),
+          child: Flex(
+            direction: widget.stacked ? Axis.vertical : Axis.horizontal,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(widget.action.icon, size: 19, color: p.turquoise),
+              SizedBox(width: 8, height: widget.stacked ? 4 : 0),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(widget.action.label,
+                      maxLines: 1,
+                      style: TextStyle(
+                          fontSize: widget.stacked ? 12.5 : 13.5,
+                          height: 1.4,
+                          color: p.text)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
