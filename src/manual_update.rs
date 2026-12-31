@@ -6,7 +6,7 @@ use std::{io::Read, path::Path};
 
 const UPDATE_SIDECAR_MAX_BYTES: u64 = 1024 * 1024;
 const PUBLIC_MACOS_BUNDLE_ID: &str = "com.carriez.rustdesk";
-const MACOS_UPDATE_USAGE: &str = "Usage: --update [update.dmg --metadata rustdesk-update.json --signature rustdesk-update.json.sig]";
+const MACOS_UPDATE_USAGE: &str = "Usage: --update [update.dmg --metadata sabidesk-update.json --signature sabidesk-update.json.sig]";
 const LEGACY_UPDATE_WARNING: &str =
     "legacy offline update: signed metadata not found; release hash was not verified";
 
@@ -168,16 +168,16 @@ mod tests {
         assert_eq!(
             MacosUpdateArguments::VerifiedDmg {
                 dmg_path: "update.dmg",
-                metadata_path: "rustdesk-update.json",
-                signature_path: "rustdesk-update.json.sig",
+                metadata_path: "sabidesk-update.json",
+                signature_path: "sabidesk-update.json.sig",
             },
             parse_macos_update_args(&args(&[
                 "--update",
                 "update.dmg",
                 "--metadata",
-                "rustdesk-update.json",
+                "sabidesk-update.json",
                 "--signature",
-                "rustdesk-update.json.sig",
+                "sabidesk-update.json.sig",
             ]))
             .unwrap()
         );
@@ -186,7 +186,7 @@ mod tests {
     #[test]
     fn resolves_public_and_custom_update_package_identity() {
         assert_eq!(
-            "rustdesk",
+            "sabidesk",
             expected_update_package_id(false, Some("com.carriez.rustdesk".to_owned())).unwrap()
         );
         assert_eq!(

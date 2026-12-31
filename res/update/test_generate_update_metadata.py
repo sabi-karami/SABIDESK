@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
 SCRIPT = Path(__file__).with_name("generate_update_metadata.py")
-OFFICIAL_RELEASE_BASE_URL = "https://github.com/rustdesk/rustdesk/releases/download"
+OFFICIAL_RELEASE_BASE_URL = "https://github.com/sabi-karami/SABIDESK/releases/download"
 
 
 class GenerateUpdateMetadataTest(unittest.TestCase):
@@ -36,12 +36,12 @@ class GenerateUpdateMetadataTest(unittest.TestCase):
 
     def run_script(self, *args, seed=None, public_key=None):
         env = os.environ.copy()
-        env.pop("RUSTDESK_UPDATE_ED25519_SEED", None)
-        env.pop("RUSTDESK_UPDATE_ED25519_PUBLIC_KEY", None)
+        env.pop("SABIDESK_UPDATE_ED25519_SEED", None)
+        env.pop("SABIDESK_UPDATE_ED25519_PUBLIC_KEY", None)
         if seed is not None:
-            env["RUSTDESK_UPDATE_ED25519_SEED"] = seed
+            env["SABIDESK_UPDATE_ED25519_SEED"] = seed
         if public_key is not None:
-            env["RUSTDESK_UPDATE_ED25519_PUBLIC_KEY"] = public_key
+            env["SABIDESK_UPDATE_ED25519_PUBLIC_KEY"] = public_key
         return subprocess.run(
             [sys.executable, str(SCRIPT), *args],
             cwd=SCRIPT.parents[2],
@@ -61,12 +61,12 @@ class GenerateUpdateMetadataTest(unittest.TestCase):
         *,
         version="1.4.6",
         release_id="v1.4.6",
-        package_id="rustdesk",
+        package_id="sabidesk",
         release_base_url=OFFICIAL_RELEASE_BASE_URL,
         seed=None,
     ):
-        metadata = self.root / "rustdesk-update.json"
-        signature = self.root / "rustdesk-update.json.sig"
+        metadata = self.root / "sabidesk-update.json"
+        signature = self.root / "sabidesk-update.json.sig"
         args = ["sign"]
         for platform, arch, file_format, path in artifacts:
             args.extend(["--artifact", platform, arch, file_format, str(path)])
@@ -98,7 +98,7 @@ class GenerateUpdateMetadataTest(unittest.TestCase):
         artifacts,
         *,
         public_key=None,
-        package_id="rustdesk",
+        package_id="sabidesk",
         release_base_url=OFFICIAL_RELEASE_BASE_URL,
     ):
         args = [
@@ -127,7 +127,7 @@ class GenerateUpdateMetadataTest(unittest.TestCase):
         key_bytes = base64.b64decode(public_key or self.public_key)
         source = self.root / "update_metadata.rs"
         source.write_text(
-            'TrustedUpdateKey { key_id: "2026-ed25519-main", public_key: ['
+            'TrustedUpdateKey { key_id: "sabidesk-2026", public_key: ['
             + ",".join(str(byte) for byte in key_bytes)
             + "] }",
             encoding="utf-8",

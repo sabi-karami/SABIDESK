@@ -27,9 +27,13 @@ import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
+import '../../sabi/sabi_bind.dart';
+import '../../sabi/sabi_dialogs.dart';
+import '../../sabi/sabi_gem.dart';
+import '../../sabi/sabi_palette.dart';
+import '../../sabi/sabi_ui.dart';
 
-const double _kTabWidth = 200;
-const double _kTabHeight = 42;
+const double _kTabWidth = 196;
 const double _kCardFixedWidth = 540;
 const double _kCardLeftMargin = 15;
 const double _kContentHMargin = 15;
@@ -37,18 +41,17 @@ const double _kContentHSubMargin = _kContentHMargin + 33;
 const double _kCheckBoxLeftMargin = 10;
 const double _kRadioLeftMargin = 10;
 const double _kListViewBottomMargin = 15;
-const double _kTitleFontSize = 20;
-const double _kContentFontSize = 15;
+const double _kTitleFontSize = 17;
+const double _kContentFontSize = 14;
 const Color _accentColor = MyTheme.accent;
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
 
 class _TabInfo {
-  late final SettingsTabKey key;
-  late final String label;
-  late final IconData unselected;
-  late final IconData selected;
-  _TabInfo(this.key, this.label, this.unselected, this.selected);
+  final SettingsTabKey key;
+  final String label;
+  final String emoji;
+  const _TabInfo(this.key, this.label, this.emoji);
 }
 
 enum SettingsTabKey {
@@ -183,42 +186,18 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     super.dispose();
   }
 
-  List<_TabInfo> _settingTabs() {
-    final List<_TabInfo> settingTabs = <_TabInfo>[];
-    for (final tab in DesktopSettingPage.tabKeys) {
-      switch (tab) {
-        case SettingsTabKey.general:
-          settingTabs.add(_TabInfo(
-              tab, 'General', Icons.settings_outlined, Icons.settings));
-          break;
-        case SettingsTabKey.safety:
-          settingTabs.add(_TabInfo(tab, 'Security',
-              Icons.enhanced_encryption_outlined, Icons.enhanced_encryption));
-          break;
-        case SettingsTabKey.network:
-          settingTabs
-              .add(_TabInfo(tab, 'Network', Icons.link_outlined, Icons.link));
-          break;
-        case SettingsTabKey.display:
-          settingTabs.add(_TabInfo(tab, 'Display',
-              Icons.desktop_windows_outlined, Icons.desktop_windows));
-          break;
-        case SettingsTabKey.account:
-          settingTabs.add(
-              _TabInfo(tab, 'Account', Icons.person_outline, Icons.person));
-          break;
-        case SettingsTabKey.printer:
-          settingTabs
-              .add(_TabInfo(tab, 'Printer', Icons.print_outlined, Icons.print));
-          break;
-        case SettingsTabKey.about:
-          settingTabs
-              .add(_TabInfo(tab, 'About', Icons.info_outline, Icons.info));
-          break;
-      }
-    }
-    return settingTabs;
-  }
+  List<_TabInfo> _settingTabs() => [
+        for (final tab in DesktopSettingPage.tabKeys)
+          switch (tab) {
+            SettingsTabKey.general => _TabInfo(tab, 'General', '⚙️'),
+            SettingsTabKey.safety => _TabInfo(tab, 'Security', '🔐'),
+            SettingsTabKey.network => _TabInfo(tab, 'Network', '🛰️'),
+            SettingsTabKey.display => _TabInfo(tab, 'Display', '🖥️'),
+            SettingsTabKey.account => _TabInfo(tab, 'Account', '👤'),
+            SettingsTabKey.printer => _TabInfo(tab, 'Printer', '🖨️'),
+            SettingsTabKey.about => _TabInfo(tab, 'About', 'ℹ️'),
+          }
+      ];
 
   List<Widget> _children() {
     final children = List<Widget>.empty(growable: true);
@@ -276,122 +255,114 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
-      body: _buildBlock(
-        children: <Widget>[
-          SizedBox(
-            width: _kTabWidth,
-            child: Column(
-              children: [
-                _header(context),
-                Flexible(child: _listView(tabs: _settingTabs())),
-              ],
+    final p = SabiPalette.of(context);
+    return Directionality(
+      textDirection: appTextDirection(),
+      child: Scaffold(
+        backgroundColor: p.page,
+        body: _buildBlock(
+          children: <Widget>[
+            Container(
+              width: _kTabWidth,
+              decoration: BoxDecoration(
+                color: p.dock,
+                border: BorderDirectional(end: BorderSide(color: p.line)),
+              ),
+              child: Column(
+                children: [
+                  _header(context),
+                  Flexible(child: _listView(tabs: _settingTabs())),
+                ],
+              ),
             ),
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
+            Expanded(
               child: PageView(
                 controller: controller,
                 physics: NeverScrollableScrollPhysics(),
                 children: _children(),
               ),
-            ),
-          )
-        ],
-      ),
-    );
-  }
-
-  Widget _header(BuildContext context) {
-    final settingsText = Text(
-      translate('Settings'),
-      textAlign: TextAlign.left,
-      style: const TextStyle(
-        color: _accentColor,
-        fontSize: _kTitleFontSize,
-        fontWeight: FontWeight.w400,
-      ),
-    );
-    return Row(
-      children: [
-        if (isWeb)
-          IconButton(
-            onPressed: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              }
-            },
-            icon: Icon(Icons.arrow_back),
-          ).marginOnly(left: 5),
-        if (isWeb)
-          SizedBox(
-            height: 62,
-            child: Align(
-              alignment: Alignment.center,
-              child: settingsText,
-            ),
-          ).marginOnly(left: 20),
-        if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
-        const Spacer(),
-      ],
-    );
-  }
-
-  Widget _listView({required List<_TabInfo> tabs}) {
-    final scrollController = ScrollController();
-    return ListView(
-      controller: scrollController,
-      children: tabs.map((tab) => _listItem(tab: tab)).toList(),
-    );
-  }
-
-  Widget _listItem({required _TabInfo tab}) {
-    return Obx(() {
-      bool selected = tab.key == selectedTab.value;
-      return SizedBox(
-        width: _kTabWidth,
-        height: _kTabHeight,
-        child: InkWell(
-          onTap: () {
-            if (selectedTab.value != tab.key) {
-              int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
-              if (index == -1) {
-                return;
-              }
-              controller.jumpToPage(index);
-            }
-            selectedTab.value = tab.key;
-          },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
-            ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
+            )
+          ],
         ),
-      );
-    });
+      ),
+    );
   }
+
+  Widget _header(BuildContext context) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 12, 12),
+        child: Row(children: [
+          if (isWeb)
+            IconButton(
+              onPressed: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                }
+              },
+              icon: const Icon(Icons.arrow_back),
+            ),
+          Expanded(
+            child: Text(
+              translate('Settings'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: SabiPalette.of(context).text,
+                fontSize: 22,
+                height: 1.4,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ]),
+      );
+
+  Widget _listView({required List<_TabInfo> tabs}) => ListView(
+        primary: false,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: tabs.map((tab) => _listItem(tab: tab)).toList(),
+      );
+
+  Widget _listItem({required _TabInfo tab}) => Obx(() {
+        final p = SabiPalette.of(context);
+        final selected = tab.key == selectedTab.value;
+        final label = translate(tab.label);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 9),
+          child: SabiKey(
+            semanticLabel: label,
+            selected: selected,
+            face: selected ? p.coral : null,
+            hoverFace: selected ? p.coral : null,
+            edge: selected ? p.coralEdge : null,
+            border: selected ? Colors.white.withOpacity(.3) : null,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            onTap: () {
+              if (selectedTab.value != tab.key) {
+                final index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+                if (index == -1) return;
+                controller.jumpToPage(index);
+              }
+              selectedTab.value = tab.key;
+            },
+            child: Row(children: [
+              SabiEmoji(tab.emoji, size: 18),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: selected ? p.onCoral : p.text,
+                      height: 1.4,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                      fontSize: _kContentFontSize),
+                ),
+              ),
+            ]),
+          ),
+        );
+      });
 }
 
 //#region pages
@@ -425,7 +396,7 @@ class _GeneralState extends State<_General> {
         other(),
         if (!bind.isIncomingOnly()) keyboardShortcuts(),
       ],
-    ).marginOnly(bottom: _kListViewBottomMargin);
+    ).lineMargin(bottom: _kListViewBottomMargin);
   }
 
   Widget keyboardShortcuts() {
@@ -601,7 +572,7 @@ class _GeneralState extends State<_General> {
             ),
           ),
       ],
-      if (!isWeb && !bind.isCustomClient())
+      if (!isWeb)
         _OptionCheckBox(
           context,
           'Check for software update on startup',
@@ -717,7 +688,7 @@ class _GeneralState extends State<_General> {
           update: (_) {
             reloadAllWindows();
           },
-        ).marginOnly(left: _kCheckBoxLeftMargin * 3),
+        ).lineMargin(left: _kCheckBoxLeftMargin * 3),
       ));
     }
     return _Card(title: 'Other', children: children);
@@ -796,7 +767,7 @@ class _GeneralState extends State<_General> {
           setDevice(key);
           setState(() {});
         },
-      ).marginOnly(left: _kContentHMargin);
+      ).lineMargin(left: _kContentHMargin);
       return _Card(title: 'Audio Input Device', children: [child]);
     }
 
@@ -849,10 +820,10 @@ class _GeneralState extends State<_General> {
                           ? const TextStyle(
                               decoration: TextDecoration.underline)
                           : null,
-                    )).marginOnly(left: 10),
+                    )).lineMargin(left: 10),
               ),
             ],
-          ).marginOnly(left: _kContentHMargin),
+          ).lineMargin(left: _kContentHMargin),
         if (!(showRootDir && bind.isIncomingOnly()))
           Row(
             children: [
@@ -870,7 +841,7 @@ class _GeneralState extends State<_General> {
                           ? const TextStyle(
                               decoration: TextDecoration.underline)
                           : null,
-                    )).marginOnly(left: 10),
+                    )).lineMargin(left: 10),
               ),
               ElevatedButton(
                       onPressed: isOptionFixed(kOptionVideoSaveDirectory)
@@ -893,9 +864,9 @@ class _GeneralState extends State<_General> {
                               }
                             },
                       child: Text(translate('Change')))
-                  .marginOnly(left: 5),
+                  .lineMargin(left: 5),
             ],
-          ).marginOnly(left: _kContentHMargin),
+          ).lineMargin(left: _kContentHMargin),
       ]);
     });
   }
@@ -928,7 +899,7 @@ class _GeneralState extends State<_General> {
           if (!isWeb) bind.mainChangeLanguage(lang: key);
         },
         enabled: !isOptFixed,
-      ).marginOnly(left: _kContentHMargin);
+      ).lineMargin(left: _kContentHMargin);
     });
   }
 
@@ -981,7 +952,7 @@ class _GeneralState extends State<_General> {
                       contentPadding:
                           EdgeInsets.symmetric(vertical: 12, horizontal: 12),
                     ),
-                  ).workaroundFreezeLinuxMint().marginOnly(right: 15),
+                  ).workaroundFreezeLinuxMint().lineMargin(right: 15),
                 ),
                 Obx(() => Offstage(
                       offstage: typed.value.trim() == saved.value.trim(),
@@ -1054,7 +1025,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               ]),
             ),
           ],
-        )).marginOnly(bottom: _kListViewBottomMargin);
+        )).lineMargin(bottom: _kListViewBottomMargin);
   }
 
   Widget tfa() {
@@ -1086,7 +1057,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                   Checkbox(
                           value: has2fa.value,
                           onChanged: enabled ? onChanged : null)
-                      .marginOnly(right: 5),
+                      .lineMargin(right: 5),
                   Expanded(
                       child: Text(
                     translate('enable-2fa-title'),
@@ -1099,7 +1070,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
         onTap: () {
           onChanged(!has2fa.value);
         },
-      ).marginOnly(left: _kCheckBoxLeftMargin);
+      ).lineMargin(left: _kCheckBoxLeftMargin);
       if (!has2fa.value) {
         return tfa;
       }
@@ -1129,7 +1100,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                       Checkbox(
                               value: hasBot.value,
                               onChanged: enabled ? onChangedBot : null)
-                          .marginOnly(right: 5),
+                          .lineMargin(right: 5),
                       Expanded(
                           child: Text(
                         translate('Telegram bot'),
@@ -1142,7 +1113,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
         onTap: () {
           onChangedBot(!hasBot.value);
         },
-      ).marginOnly(left: _kCheckBoxLeftMargin + 30);
+      ).lineMargin(left: _kCheckBoxLeftMargin + 30);
 
       final trust = Row(
         children: [
@@ -1173,7 +1144,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                       },
                 child: Text(translate('Manage trusted devices')))
         ],
-      ).marginOnly(left: 30);
+      ).lineMargin(left: 30);
 
       return Column(
         children: [
@@ -1186,7 +1157,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               onChanged: () {
                 if (mounted) setState(() {});
               },
-            ).marginOnly(
+            ).lineMargin(
               left: _kCheckBoxLeftMargin + 20 + _kContentHSubMargin,
               top: _kContentHMargin,
             ),
@@ -1253,7 +1224,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             onChanged: (mode) async {
               await bind.mainSetOption(key: kOptionAccessMode, value: mode);
               setState(() {});
-            }).marginOnly(left: _kContentHMargin),
+            }).lineMargin(left: _kContentHMargin),
         Column(
           children: [
             _OptionCheckBox(
@@ -1378,7 +1349,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                                   context, onChanged != null)),
                         ),
                       ],
-                    ).paddingOnly(right: 10),
+                    ).lineMargin(right: 10),
                     onTap: () => onChanged?.call(value),
                   ))
               .toList();
@@ -1397,7 +1368,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                                 model.switchAllowNumericOneTimePassword();
                               }
                             : null)
-                    .marginOnly(right: 5),
+                    .lineMargin(right: 5),
                 Expanded(
                     child: Text(
                   translate('Numeric one-time password'),
@@ -1409,7 +1380,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             onTap: isNumOPTChangable
                 ? () => model.switchAllowNumericOneTimePassword()
                 : null,
-          ).marginOnly(left: _kContentHSubMargin - 5);
+          ).lineMargin(left: _kContentHSubMargin - 5);
 
           final modeKeys = <String>[
             'password',
@@ -1435,7 +1406,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               values: modeValues,
               initialKey: modeInitialKey,
               onChanged: (key) => model.setApproveMode(key),
-            ).marginOnly(left: _kContentHMargin),
+            ).lineMargin(left: _kContentHMargin),
             if (usePassword) radios[0],
             if (usePassword)
               _SubLabeledWidget(
@@ -1453,7 +1424,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               _SubButton('Set permanent password', setPasswordDialog,
                   permEnabled && !locked),
             // if (usePassword)
-            //   hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
+            //   hide_cm(!locked).lineMargin(left: _kContentHSubMargin - 6),
             if (usePassword) radios[2],
           ]);
         })));
@@ -1495,14 +1466,14 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               Checkbox(
                       value: value,
                       onChanged: enabled ? (_) => onChanged(!value) : null)
-                  .marginOnly(right: 5),
+                  .lineMargin(right: 5),
               Expanded(
                 child: Text(translate('Enable RDP session sharing'),
                     style:
                         TextStyle(color: disabledTextColor(context, enabled))),
               )
             ],
-          ).marginOnly(left: _kCheckBoxLeftMargin),
+          ).lineMargin(left: _kCheckBoxLeftMargin),
           onTap: enabled ? () => onChanged(!value) : null),
     );
   }
@@ -1544,7 +1515,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                       contentPadding:
                           EdgeInsets.symmetric(vertical: 12, horizontal: 12),
                     ),
-                  ).workaroundFreezeLinuxMint().marginOnly(right: 15),
+                  ).workaroundFreezeLinuxMint().lineMargin(right: 15),
                 ),
                 Obx(() => ElevatedButton(
                       onPressed: applyEnabled.value &&
@@ -1595,13 +1566,13 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                   Checkbox(
                           value: hasWhitelist.value,
                           onChanged: enabled && !isOptFixed ? onChanged : null)
-                      .marginOnly(right: 5),
+                      .lineMargin(right: 5),
                   Offstage(
                     offstage: !hasWhitelist.value,
                     child: MouseRegion(
                       child: const Icon(Icons.warning_amber_rounded,
                               color: Color.fromARGB(255, 255, 204, 0))
-                          .marginOnly(right: 5),
+                          .lineMargin(right: 5),
                       cursor: SystemMouseCursors.click,
                     ),
                   ),
@@ -1619,7 +1590,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 onChanged(!hasWhitelist.value);
               }
             : null,
-      ).marginOnly(left: _kCheckBoxLeftMargin);
+      ).lineMargin(left: _kCheckBoxLeftMargin);
     }
 
     return tmpWrapper();
@@ -1645,13 +1616,13 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                 Checkbox(
                         value: hasIdWhitelist.value,
                         onChanged: enabled && !isOptFixed ? onChanged : null)
-                    .marginOnly(right: 5),
+                    .lineMargin(right: 5),
                 Offstage(
                   offstage: !hasIdWhitelist.value,
                   child: MouseRegion(
                     child: const Icon(Icons.warning_amber_rounded,
                             color: Color.fromARGB(255, 255, 204, 0))
-                        .marginOnly(right: 5),
+                        .lineMargin(right: 5),
                     cursor: SystemMouseCursors.click,
                   ),
                 ),
@@ -1668,7 +1639,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               onChanged(!hasIdWhitelist.value);
             }
           : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
+    ).lineMargin(left: _kCheckBoxLeftMargin);
   }
 
   Widget hide_cm(bool enabled) {
@@ -1696,7 +1667,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                             onChanged: enabled && enableHideCm
                                 ? onHideCmChanged
                                 : null)
-                        .marginOnly(right: 5),
+                        .lineMargin(right: 5),
                     Expanded(
                       child: Text(
                         translate('Hide connection management window'),
@@ -1747,7 +1718,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                     contentPadding:
                         EdgeInsets.symmetric(vertical: 12, horizontal: 12),
                   ),
-                ).workaroundFreezeLinuxMint().marginOnly(right: 15),
+                ).workaroundFreezeLinuxMint().lineMargin(right: 15),
               ),
               Obx(() => ElevatedButton(
                     onPressed:
@@ -1789,7 +1760,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               Checkbox(
                       value: unlockPin.isNotEmpty,
                       onChanged: enabled && !isOptFixed ? onChanged : null)
-                  .marginOnly(right: 5),
+                  .lineMargin(right: 5),
               Expanded(
                   child: Text(
                 translate('Unlock with PIN'),
@@ -1802,7 +1773,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               onChanged(!unlockPin.isNotEmpty);
             }
           : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
+    ).lineMargin(left: _kCheckBoxLeftMargin);
   }
 }
 
@@ -1834,7 +1805,7 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
           network(context),
         ]),
       ),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]).lineMargin(bottom: _kListViewBottomMargin);
   }
 
   Widget network(BuildContext context) {
@@ -1933,12 +1904,32 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!hideServer)
+              if (!hideServer) ...[
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                      start: _kContentHMargin, bottom: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(sabiStrings().serverHint,
+                          style: TextStyle(
+                              height: 1.6,
+                              color: SabiPalette.of(context).muted)),
+                      const SizedBox(height: 12),
+                      SabiServerChooser(
+                          enabled: !locked, onChanged: () => setState(() {})),
+                    ],
+                  ),
+                ),
                 listTile(
                   icon: Icons.dns_outlined,
                   title: 'ID/Relay Server',
-                  onTap: () => showServerSettings(gFFI.dialogManager, setState),
+                  onTap: () => showServerSettings(gFFI.dialogManager, (f) {
+                    SabiServers.refresh();
+                    if (mounted) setState(f);
+                  }),
                 ),
+              ],
               if (!hideProxy && !hideServer) divider,
               if (!hideProxy)
                 listTile(
@@ -2042,7 +2033,7 @@ class _DisplayState extends State<_Display> {
       if (shouldShowKeyboardModeSetting()) keyboardMode(),
       if (!isWeb) privacyModeImpl(context),
       other(context),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]).lineMargin(bottom: _kListViewBottomMargin);
   }
 
   Widget viewStyle(BuildContext context) {
@@ -2187,7 +2178,7 @@ class _DisplayState extends State<_Display> {
               key: kOptionKeyboardMode, value: mode);
           if (mounted) setState(() {});
         },
-      ).marginOnly(left: _kContentHMargin),
+      ).lineMargin(left: _kContentHMargin),
     ]);
   }
 
@@ -2301,12 +2292,12 @@ class _DisplayState extends State<_Display> {
             Checkbox(
                     value: value,
                     onChanged: isOptFixed ? null : (_) => onChanged(!value))
-                .marginOnly(right: 5),
+                .lineMargin(right: 5),
             Expanded(
               child: Text(translate(label)),
             )
           ],
-        ).marginOnly(left: _kCheckBoxLeftMargin),
+        ).lineMargin(left: _kCheckBoxLeftMargin),
         onTap: isOptFixed ? null : () => onChanged(!value));
   }
 
@@ -2333,20 +2324,40 @@ class _AccountState extends State<_Account> {
       children: [
         _Card(title: 'Account', children: [accountAction(), useInfo()]),
       ],
-    ).marginOnly(bottom: _kListViewBottomMargin);
+    ).lineMargin(bottom: _kListViewBottomMargin);
   }
 
-  Widget accountAction() {
-    return Obx(() => _Button(
-        gFFI.userModel.userName.value.isEmpty
-            ? 'Login'
-            : '${translate('Logout')} (${gFFI.userModel.accountLabelWithHandle})',
-        () => {
-              gFFI.userModel.userName.value.isEmpty
-                  ? loginDialog()
-                  : logOutConfirmDialog()
-            }));
-  }
+  Widget accountAction() => Obx(() {
+        final user = gFFI.userModel;
+        final strings = sabiStrings();
+        final signedOut = user.userName.value.isEmpty;
+        return Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: signedOut
+                ? [
+                    SabiButton(
+                        label: strings.signIn,
+                        emoji: '👋',
+                        filled: true,
+                        onTap: () => loginDialog()),
+                    SabiButton(
+                        label: strings.signUp,
+                        emoji: '🎟️',
+                        onTap: () => signUpDialog()),
+                  ]
+                : [
+                    SabiButton(
+                        label:
+                            '${translate('Logout')} (${user.accountLabelWithHandle})',
+                        emoji: '🚪',
+                        onTap: () => logOutConfirmDialog()),
+                  ],
+          ),
+        ).lineMargin(left: _kContentHMargin);
+      });
 
   Widget useInfo() {
     return Obx(() => Offstage(
@@ -2396,7 +2407,7 @@ class _AccountState extends State<_Account> {
               );
             }),
           ),
-        )).marginOnly(left: 18, top: 16);
+        )).lineMargin(left: 18, top: 16);
   }
 
   Widget? _buildUserAvatar() {
@@ -2450,12 +2461,12 @@ class _CheckboxState extends State<_Checkbox> {
           Checkbox(
             value: value,
             onChanged: (_) => onChanged(!value),
-          ).marginOnly(right: 5),
+          ).lineMargin(right: 5),
           Expanded(
             child: Text(translate(widget.label)),
           )
         ],
-      ).marginOnly(left: _kCheckBoxLeftMargin),
+      ).lineMargin(left: _kCheckBoxLeftMargin),
       onTap: () => onChanged(!value),
     );
   }
@@ -2475,7 +2486,7 @@ class __PrinterState extends State<_Printer> {
     return ListView(controller: scrollController, children: [
       outgoing(context),
       incoming(context),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]).lineMargin(bottom: _kListViewBottomMargin);
   }
 
   Widget outgoing(BuildContext context) {
@@ -2484,17 +2495,17 @@ class __PrinterState extends State<_Printer> {
 
     Widget tipOsNotSupported() {
       return Align(
-        alignment: Alignment.topLeft,
+        alignment: AlignmentDirectional.topStart,
         child: Text(translate('printer-os-requirement-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
+      ).lineMargin(left: _kCardLeftMargin);
     }
 
     Widget tipClientNotInstalled() {
       return Align(
-        alignment: Alignment.topLeft,
+        alignment: AlignmentDirectional.topStart,
         child:
             Text(translate('printer-requires-installed-{$appName}-client-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
+      ).lineMargin(left: _kCardLeftMargin);
     }
 
     Widget tipPrinterNotInstalled() {
@@ -2512,34 +2523,34 @@ class __PrinterState extends State<_Printer> {
           () => failedMsg.value.isNotEmpty
               ? Offstage()
               : Align(
-                  alignment: Alignment.topLeft,
+                  alignment: AlignmentDirectional.topStart,
                   child: Text(translate('printer-{$appName}-not-installed-tip'))
-                      .marginOnly(bottom: 10.0),
+                      .lineMargin(bottom: 10.0),
                 ),
         ),
         Obx(
           () => failedMsg.value.isEmpty
               ? Offstage()
               : Align(
-                  alignment: Alignment.topLeft,
+                  alignment: AlignmentDirectional.topStart,
                   child: Text(failedMsg.value,
                           style: DefaultTextStyle.of(context)
                               .style
                               .copyWith(color: Colors.red))
-                      .marginOnly(bottom: 10.0)),
+                      .lineMargin(bottom: 10.0)),
         ),
         _Button('Install {$appName} Printer', () {
           failedMsg.value = '';
           bind.mainSetCommon(key: 'install-printer', value: '');
         })
-      ]).marginOnly(left: _kCardLeftMargin, bottom: 2.0);
+      ]).lineMargin(left: _kCardLeftMargin, bottom: 2.0);
     }
 
     Widget tipReady() {
       return Align(
-        alignment: Alignment.topLeft,
+        alignment: AlignmentDirectional.topStart,
         child: Text(translate('printer-{$appName}-ready-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
+      ).lineMargin(left: _kCardLeftMargin);
     }
 
     final installed = bind.mainIsInstalled();
@@ -2596,7 +2607,7 @@ class __PrinterState extends State<_Printer> {
                 key: kKeyPrinterSelected, value: value);
             setState(() {});
           },
-        ).marginOnly(left: 10),
+        ).lineMargin(left: 10),
       _OptionCheckBox(
         context,
         'auto-print-tip',
@@ -2637,75 +2648,102 @@ class _AboutState extends State<_About> {
       final buildDate = data['buildDate'].toString();
       final fingerprint = data['fingerprint'].toString();
       final myId = data['myId'].toString();
-      const linkStyle = TextStyle(decoration: TextDecoration.underline);
-      final scrollController = ScrollController();
-      return SingleChildScrollView(
-        controller: scrollController,
-        child: _Card(title: translate('About RustDesk'), children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(
-                height: 8.0,
-              ),
-              SelectionArea(
-                  child: Text('${translate('Version')}: $version')
-                      .marginSymmetric(vertical: 4.0)),
-              SelectionArea(
-                  child: Text('${translate('Build Date')}: $buildDate')
-                      .marginSymmetric(vertical: 4.0)),
-              if (!isWeb)
-                SelectionArea(
-                    child: Text('${translate('Fingerprint')}: $fingerprint')
-                        .marginSymmetric(vertical: 4.0)),
-              SelectionArea(
-                  child: Text('${translate('ID')}: $myId')
-                      .marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://github.com/sabi-karami/SABIDESK');
-                  },
-                  child: Text(
-                    'github.com/sabi-karami/SABIDESK',
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://github.com/rustdesk/rustdesk');
-                  },
-                  child: Text(
-                    'Based on RustDesk, AGPL-3.0',
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
-              Container(
-                decoration: const BoxDecoration(color: MyTheme.accent),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+      final p = SabiPalette.of(context);
+      final strings = sabiStrings();
+      Widget fact(String label, String value) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                  width: 118,
+                  child: Text(label, style: TextStyle(color: p.muted))),
+              Expanded(
                 child: SelectionArea(
-                    child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
-                            style: const TextStyle(color: Colors.white),
+                  child: Text(value,
+                      textDirection: TextDirection.ltr,
+                      textAlign: strings.fa ? TextAlign.right : TextAlign.left,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ]),
+          );
+      return SingleChildScrollView(
+        child: Row(children: [
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _kCardFixedWidth),
+              child: Column(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: DecoratedBox(
+                    decoration: const FacetDecoration('SABIDESK about',
+                        colors: (Color(0xFF38206E), Color(0xFF0B1030))),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 18, 24, 22),
+                      child: Row(children: [
+                        const SabiGem(
+                          size: 120,
+                          light: SabiColors.amber,
+                          deep: Color(0xFFB3193F),
+                        ),
+                        const SizedBox(width: 18),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('SABIDESK',
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                      fontSize: 28,
+                                      height: 1.3,
+                                      letterSpacing: 2,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white)),
+                              Text(strings.aboutTagline,
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.5,
+                                      color: Colors.white.withOpacity(.85))),
+                            ],
                           ),
-                          Text(
-                            translate('Slogan_tip'),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
-                          )
-                        ],
-                      ),
+                        ),
+                      ]),
                     ),
-                  ],
-                )),
-              ).marginSymmetric(vertical: 4.0)
-            ],
-          ).marginOnly(left: _kContentHMargin)
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SabiSlab(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      fact(translate('Version'), version),
+                      fact(translate('Build Date'), buildDate),
+                      fact(translate('ID'), myId),
+                      if (!isWeb) fact(translate('Fingerprint'), fingerprint),
+                      const SizedBox(height: 14),
+                      Wrap(spacing: 10, runSpacing: 10, children: [
+                        SabiButton(
+                            label: strings.sourceCode,
+                            emoji: '🌐',
+                            onTap: () => launchUrlString(kSabiRepo)),
+                        SabiButton(
+                            label: strings.licences,
+                            emoji: '📜',
+                            onTap: () => showSabiLicences(
+                                'Based on RustDesk\n'
+                                'https://github.com/rustdesk/rustdesk\n'
+                                'Copyright © Purslane Tech Pte. Ltd.\n'
+                                '$license')),
+                      ]),
+                    ],
+                  ),
+                ),
+              ]).lineMargin(
+                  left: _kCardLeftMargin,
+                  right: _kCardLeftMargin,
+                  top: 15,
+                  bottom: _kListViewBottomMargin),
+            ),
+          ),
         ]),
       );
     });
@@ -2721,37 +2759,75 @@ Widget _Card(
     {required String title,
     required List<Widget> children,
     List<Widget>? title_suffix}) {
+  final emoji = _cardEmojis[title];
   return Row(
     children: [
       Flexible(
-        child: SizedBox(
-          width: _kCardFixedWidth,
-          child: Card(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _kCardFixedWidth),
+          child: SabiSlab(
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 14),
             child: Column(
               children: [
                 Row(
                   children: [
+                    if (emoji != null)
+                      SabiEmoji(emoji, size: 20).lineMargin(right: 10),
                     Expanded(
                         child: Text(
                       translate(title),
                       textAlign: TextAlign.start,
                       style: const TextStyle(
                         fontSize: _kTitleFontSize,
+                        height: 1.4,
+                        fontWeight: FontWeight.w800,
                       ),
                     )),
                     ...?title_suffix
                   ],
-                ).marginOnly(left: _kContentHMargin, top: 10, bottom: 10),
+                ).lineMargin(
+                    left: _kContentHMargin,
+                    right: _kContentHMargin,
+                    bottom: 8),
                 ...children
-                    .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
+                    .map((e) => e.lineMargin(top: 4, right: _kContentHMargin)),
               ],
-            ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15),
+            ),
+          ).lineMargin(left: _kCardLeftMargin, right: _kCardLeftMargin, top: 15),
         ),
       ),
     ],
   );
 }
+
+const _cardEmojis = {
+  'Service': '⚡',
+  'Theme': '🎨',
+  'Language': '🌍',
+  'Hardware Codec': '🚀',
+  'Audio Input Device': '🎙️',
+  'Recording': '🎬',
+  'Other': '🧩',
+  'Keyboard shortcuts': '⌨️',
+  'Permissions': '🛂',
+  'Password': '🔑',
+  '2FA': '🛡️',
+  'Security': '🔐',
+  'Network': '🛰️',
+  'Default View Style': '🪟',
+  'Default Scroll Style': '📜',
+  'Default Image Quality': '🖼️',
+  'Default trackpad speed': '👆',
+  'Keyboard mode': '⌨️',
+  'Default Codec': '🎞️',
+  'Privacy mode': '🕶️',
+  'Other Default Options': '🧩',
+  'Account': '👤',
+  'Incoming Print Jobs': '🖨️',
+  'Outgoing Print Jobs': '📤',
+  'ID': '🪪',
+  'Wayland': '🐧',
+};
 
 // ignore: non_constant_identifier_names
 Widget _OptionCheckBox(
@@ -2806,10 +2882,10 @@ Widget _OptionCheckBox(
           Checkbox(
                   value: ref.value,
                   onChanged: enabled && !isOptFixed ? onChanged : null)
-              .marginOnly(right: 5),
+              .lineMargin(right: 5),
           Offstage(
             offstage: !ref.value || checkedIcon == null,
-            child: checkedIcon?.marginOnly(right: 5),
+            child: checkedIcon?.lineMargin(right: 5),
           ),
           // Without `trailing`, keep the original Expanded(Text) layout.
           if (trailing == null)
@@ -2830,7 +2906,7 @@ Widget _OptionCheckBox(
           ],
         ],
       ),
-    ).marginOnly(left: _kCheckBoxLeftMargin),
+    ).lineMargin(left: _kCheckBoxLeftMargin),
     onTap: enabled && !isOptFixed
         ? () {
             onChanged(!ref.value);
@@ -2863,10 +2939,10 @@ Widget _Radio<T>(BuildContext context,
                   style: TextStyle(
                       fontSize: _kContentFontSize,
                       color: disabledTextColor(context, onChange2 != null)))
-              .marginOnly(left: 5),
+              .lineMargin(left: 5),
         ),
       ],
-    ).marginOnly(left: _kRadioLeftMargin),
+    ).lineMargin(left: _kRadioLeftMargin),
     onTap: () => onChange2?.call(value),
   );
 }
@@ -2945,9 +3021,9 @@ class _WaylandCardState extends State<WaylandCard> {
             _OptionCheckBox(
                 context, 'Use DRM screen capture', kOptionAllowDrmCapture),
             Align(
-              alignment: Alignment.topLeft,
+              alignment: AlignmentDirectional.topStart,
               child: Text(translate('drm-capture-tip')),
-            ).marginOnly(left: _kCardLeftMargin),
+            ).lineMargin(left: _kCardLeftMargin),
           ],
           if (restoreToken.isNotEmpty)
             _buildClearScreenSelection(context, restoreToken),
@@ -3023,12 +3099,12 @@ class _WaylandCardState extends State<WaylandCard> {
         () => _clearShortcutsInhibitorFailedMsg.value.isEmpty
             ? Offstage()
             : Align(
-                alignment: Alignment.topLeft,
+                alignment: AlignmentDirectional.topStart,
                 child: Text(_clearShortcutsInhibitorFailedMsg.value,
                         style: DefaultTextStyle.of(context)
                             .style
                             .copyWith(color: Colors.red))
-                    .marginOnly(bottom: 10.0)),
+                    .lineMargin(bottom: 10.0)),
       ),
       _Button(
         'Reset keyboard shortcuts permission',
@@ -3061,7 +3137,7 @@ Widget _Button(String label, Function() onPressed,
   }
   return Row(children: [
     child,
-  ]).marginOnly(left: _kContentHMargin);
+  ]).lineMargin(left: _kContentHMargin);
 }
 
 // ignore: non_constant_identifier_names
@@ -3075,7 +3151,7 @@ Widget _SubButton(String label, Function() onPressed, [bool enabled = true]) {
         ).marginSymmetric(horizontal: 15),
       ),
     ],
-  ).marginOnly(left: _kContentHSubMargin);
+  ).lineMargin(left: _kContentHSubMargin);
 }
 
 // ignore: non_constant_identifier_names
@@ -3092,7 +3168,7 @@ Widget _SubLabeledWidget(BuildContext context, String label, Widget child,
       ),
       child,
     ],
-  ).marginOnly(left: _kContentHSubMargin);
+  ).lineMargin(left: _kContentHSubMargin);
 }
 
 Widget _lock(
@@ -3118,7 +3194,7 @@ Widget _lock(
                               Icons.security_sharp,
                               size: 20,
                             ),
-                            Text(translate(label)).marginOnly(left: 5),
+                            Text(translate(label)).lineMargin(left: 5),
                           ]).marginSymmetric(vertical: 2)),
                   onPressed: () async {
                     final unlockPin = bind.mainGetUnlockPin();
@@ -3132,8 +3208,8 @@ Widget _lock(
                     }
                   },
                 ).marginSymmetric(horizontal: 2, vertical: 4),
-              ).marginOnly(left: _kCardLeftMargin),
-            ).marginOnly(top: 10),
+              ).lineMargin(left: _kCardLeftMargin),
+            ).lineMargin(top: 10),
           ),
         ],
       ));
@@ -3156,7 +3232,7 @@ _LabeledTextField(
       TableRow(
         children: [
           Padding(
-            padding: const EdgeInsets.only(right: 10),
+            padding: const EdgeInsetsDirectional.only(end: 10),
             child: Text(
               '${translate(label)}:',
               textAlign: TextAlign.right,
@@ -3181,7 +3257,7 @@ _LabeledTextField(
         ],
       ),
     ],
-  ).marginOnly(bottom: 8);
+  ).lineMargin(bottom: 8);
 }
 
 class _CountDownButton extends StatefulWidget {
@@ -3267,9 +3343,9 @@ class _ShortcutsConfigureRow extends StatelessWidget {
           ),
           Icon(Icons.arrow_forward_ios,
                   size: 16, color: disabledTextColor(context, true))
-              .marginOnly(right: 4),
+              .lineMargin(right: 4),
         ],
-      ).marginOnly(
+      ).lineMargin(
         left: _kCheckBoxLeftMargin,
         top: 6,
         bottom: 6,
@@ -3353,12 +3429,12 @@ void changeSocks5Proxy() async {
                   ConstrainedBox(
                     constraints: const BoxConstraints(minWidth: 140),
                     child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: Row(
                           children: [
                             Text(
                               translate('Server'),
-                            ).marginOnly(right: 4),
+                            ).lineMargin(right: 4),
                             Tooltip(
                               waitDuration: Duration(milliseconds: 0),
                               message: translate("default_proxy_tip"),
@@ -3373,7 +3449,7 @@ void changeSocks5Proxy() async {
                               ),
                             ),
                           ],
-                        )).marginOnly(right: 10),
+                        )).lineMargin(right: 10),
                   ),
                 Expanded(
                   child: TextField(
@@ -3390,7 +3466,7 @@ void changeSocks5Proxy() async {
                   ).workaroundFreezeLinuxMint(),
                 ),
               ],
-            ).marginOnly(bottom: 8),
+            ).lineMargin(bottom: 8),
             Row(
               children: [
                 if (!isMobile)
@@ -3399,7 +3475,7 @@ void changeSocks5Proxy() async {
                       child: Text(
                         '${translate("Username")}:',
                         textAlign: TextAlign.right,
-                      ).marginOnly(right: 10)),
+                      ).lineMargin(right: 10)),
                 Expanded(
                   child: TextField(
                     controller: userController,
@@ -3410,7 +3486,7 @@ void changeSocks5Proxy() async {
                   ).workaroundFreezeLinuxMint(),
                 ),
               ],
-            ).marginOnly(bottom: 8),
+            ).lineMargin(bottom: 8),
             Row(
               children: [
                 if (!isMobile)
@@ -3419,7 +3495,7 @@ void changeSocks5Proxy() async {
                       child: Text(
                         '${translate("Password")}:',
                         textAlign: TextAlign.right,
-                      ).marginOnly(right: 10)),
+                      ).lineMargin(right: 10)),
                 Expanded(
                   child: Obx(() => TextField(
                         obscureText: obscure.value,
@@ -3439,7 +3515,7 @@ void changeSocks5Proxy() async {
             ),
             // NOT use Offstage to wrap LinearProgressIndicator
             if (isInProgress)
-              const LinearProgressIndicator().marginOnly(top: 8),
+              const LinearProgressIndicator().lineMargin(top: 8),
           ],
         ),
       ),

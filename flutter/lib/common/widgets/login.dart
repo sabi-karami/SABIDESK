@@ -11,6 +11,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../common.dart';
+import '../../sabi/sabi_bind.dart';
+import '../../sabi/sabi_dialogs.dart';
 import '../../consts.dart';
 import './dialog.dart';
 import './oidc_auth_status.dart';
@@ -121,7 +123,7 @@ class ButtonOP extends StatelessWidget {
               backgroundColor: primaryColor,
             ).copyWith(elevation: ButtonStyleButton.allOrNull(0.0)),
             onPressed:
-                curOP.value == 'rustdesk' || !canStartAuth() ? null : onTap,
+                curOP.value == 'account' || !canStartAuth() ? null : onTap,
             child: Row(
               children: [
                 SizedBox(
@@ -236,7 +238,7 @@ class _OidcAuthController {
       return;
     }
     final hasActiveOidcAuth =
-        curOP.value.isNotEmpty && curOP.value != 'rustdesk';
+        curOP.value.isNotEmpty && curOP.value != 'account';
     _closed = true;
     _authAttempt++;
     curOP.value = '';
@@ -842,7 +844,7 @@ Future<bool?> _openLoginDialog() async {
         setState(() => passwordMsg = translate('Password missed'));
         return;
       }
-      curOP.value = 'rustdesk';
+      curOP.value = 'account';
       setState(() => isInProgress = true);
       try {
         final resp = await gFFI.userModel.login(LoginRequest(
@@ -1002,6 +1004,17 @@ Future<bool?> _openLoginDialog() async {
               userFocusNode: userFocusNode,
             ),
           thirdAuthWidget(),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: isInProgress
+                ? null
+                : () async {
+                    // Null: the sign-up dialog refreshes the lists itself.
+                    close(null);
+                    signUpDialog();
+                  },
+            child: Text('🎟️  ${sabiStrings().noAccount}'),
+          ),
         ],
       ),
       onCancel: onDialogCancel,

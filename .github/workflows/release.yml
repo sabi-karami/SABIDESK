@@ -8,7 +8,7 @@ on:
         description: The SABIDESK run to publish
         required: true
       tag:
-        description: Release tag, such as v1.0.0
+        description: Release tag, such as v1.6.0
         required: true
 
 permissions:
@@ -29,7 +29,22 @@ jobs:
           persist-credentials: false
       - run: |
           [ "$(gh run view "$RUN_ID" --json conclusion -q .conclusion)" = success ]
-          sha=$(gh run view "$RUN_ID" --json headSha -q .headSha)
           gh run download "$RUN_ID" -n SABIDESK-windows-x64 -D out
           (cd out && sha256sum -c SHA256SUMS.txt)
+          [ -f "out/SABIDESK-${TAG#v}-x64.exe" ]
+      # Installed copies update themselves only to an exe this signature covers.
+      - name: Sign the update
+        env:
+          SABIDESK_UPDATE_ED25519_SEED: ${{ secrets.SABIDESK_UPDATE_ED25519_SEED }}
+          SABIDESK_UPDATE_ED25519_PUBLIC_KEY: YcHU1QjmqsJX06DtbNkhxldbaieCQmnk/rwpTPzn+D4=
+        run: |
+          pip3 install cryptography
+          exe="out/SABIDESK-${TAG#v}-x64.exe"
+          common=(--version "${TAG#v}" --release-id "$TAG" --package-id sabidesk --release-base-url "https://github.com/$GH_REPO/releases/download")
+          sign=res/update/generate_update_metadata.py
+          python3 $sign check-key
+          python3 $sign sign "${common[@]}" --artifact windows x86_64 exe "$exe" --published-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --metadata-out out/sabidesk-update.json --signature-out out/sabidesk-update.json.sig
+          python3 $sign verify "${common[@]}" --artifact "$exe" --metadata out/sabidesk-update.json --signature out/sabidesk-update.json.sig
+      - run: |
+          sha=$(gh run view "$RUN_ID" --json headSha -q .headSha)
           gh release create "$TAG" out/* --target "$sha" --title "SABIDESK ${TAG#v}" --notes-file docs/RELEASE.md

@@ -303,7 +303,7 @@ fn heartbeat_url() -> String {
         Config::get_option("api-server"),
         Config::get_option("custom-rendezvous-server"),
     );
-    if url.is_empty() || crate::is_public(&url) {
+    if url.is_empty() || crate::is_public(&url) || crate::is_account_server(&url) {
         return "".to_owned();
     }
     format!("{}/api/heartbeat", url)
@@ -415,7 +415,10 @@ pub fn is_pro() -> bool {
 pub fn register_switch_grant(switch_uuid: String) {
     tokio::spawn(async move {
         let api_server = crate::ui_interface::get_api_server();
-        if api_server.is_empty() || crate::is_public(&api_server) {
+        if api_server.is_empty()
+            || crate::is_public(&api_server)
+            || crate::is_account_server(&api_server)
+        {
             return;
         }
         use hbb_common::sodiumoxide::crypto::{hash::sha256, sign};

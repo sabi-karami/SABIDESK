@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:back_button_interceptor/back_button_interceptor.dart';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
@@ -185,7 +184,7 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
     border: SabiColors.inkLine,
     border2: Color(0xFFE5E5E5),
     border3: Colors.white24,
-    highlight: Color(0xFF16393D),
+    highlight: SabiColors.inkHover,
     drag_indicator: Colors.grey,
     shadow: Colors.grey,
     errorBannerBg: Color(0xFF470F2D),
@@ -249,13 +248,13 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
 class MyTheme {
   MyTheme._();
 
-  static const Color grayBg = SabiColors.porcelainRaised;
+  static const Color grayBg = SabiColors.paperRaised;
   static const Color accent = SabiColors.accent;
-  static const Color accent50 = Color(0x770E9C90);
-  static const Color accent80 = Color(0xAA0E9C90);
+  static const Color accent50 = Color(0x77DB4724);
+  static const Color accent80 = Color(0xAADB4724);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = SabiColors.turquoise;
+  static const Color idColor = SabiColors.coral;
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
@@ -341,7 +340,7 @@ class MyTheme {
   }
 
   static EdgeInsets dialogButtonPadding = (isDesktop || isWebDesktop)
-      ? EdgeInsets.only(left: dialogPadding)
+      ? EdgeInsets.symmetric(horizontal: dialogPadding / 2)
       : EdgeInsets.only(left: dialogPadding / 3);
 
   static ScrollbarThemeData scrollbarTheme = ScrollbarThemeData(
@@ -375,8 +374,8 @@ class MyTheme {
     useMaterial3: false,
     fontFamily: 'Vazirmatn',
     brightness: Brightness.light,
-    hoverColor: SabiColors.porcelainLine,
-    scaffoldBackgroundColor: SabiColors.porcelain,
+    hoverColor: SabiColors.paperLine,
+    scaffoldBackgroundColor: SabiColors.paper,
     dialogBackgroundColor: Colors.white,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
@@ -384,7 +383,7 @@ class MyTheme {
     dialogTheme: DialogTheme(
       elevation: 15,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18.0),
+        borderRadius: BorderRadius.circular(24.0),
         side: BorderSide(
           width: 1,
           color: grayBg,
@@ -398,7 +397,7 @@ class MyTheme {
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(13),
             ),
           )
         : null,
@@ -433,7 +432,7 @@ class MyTheme {
       style: ElevatedButton.styleFrom(
         backgroundColor: MyTheme.accent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(13.0),
         ),
       ),
     ),
@@ -442,7 +441,7 @@ class MyTheme {
         backgroundColor: grayBg,
         foregroundColor: Colors.black87,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(13.0),
         ),
       ),
     ),
@@ -454,7 +453,11 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: SabiColors.accent, secondary: accent, background: grayBg),
+        primary: SabiColors.accent,
+        secondary: accent,
+        surface: Colors.white,
+        surfaceContainerHighest: SabiColors.paperRaised,
+        background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -462,7 +465,7 @@ class MyTheme {
               color: (isDesktop || isWebDesktop)
                   ? Color(0xFFECECEC)
                   : Colors.transparent),
-          borderRadius: BorderRadius.all(Radius.circular(8.0)),
+          borderRadius: BorderRadius.all(Radius.circular(14.0)),
         )),
   ).copyWith(
     extensions: <ThemeExtension<dynamic>>[
@@ -474,30 +477,30 @@ class MyTheme {
     useMaterial3: false,
     fontFamily: 'Vazirmatn',
     brightness: Brightness.dark,
-    hoverColor: Color(0xFF16393D),
+    hoverColor: SabiColors.inkHover,
     scaffoldBackgroundColor: SabiColors.ink,
-    dialogBackgroundColor: SabiColors.ink,
+    dialogBackgroundColor: SabiColors.inkRaised,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
     ),
     dialogTheme: DialogTheme(
       elevation: 15,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18.0),
+        borderRadius: BorderRadius.circular(24.0),
         side: BorderSide(
           width: 1,
-          color: SabiColors.inkRaised,
+          color: SabiColors.inkLine,
         ),
       ),
     ),
     scrollbarTheme: scrollbarThemeDark,
     inputDecorationTheme: (isDesktop || isWebDesktop)
         ? InputDecorationTheme(
-            fillColor: SabiColors.inkRaised,
+            fillColor: SabiColors.ink,
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(13),
             ),
           )
         : null,
@@ -540,7 +543,7 @@ class MyTheme {
         disabledForegroundColor: Colors.white70,
         disabledBackgroundColor: Colors.white10,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(13.0),
         ),
       ),
     ),
@@ -551,7 +554,7 @@ class MyTheme {
         disabledForegroundColor: Colors.white70,
         foregroundColor: Colors.white70,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(13.0),
         ),
       ),
     ),
@@ -563,15 +566,18 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(SabiColors.inkRaised))),
     colorScheme: ColorScheme.dark(
-      primary: SabiColors.accent,
-      secondary: accent,
+      primary: SabiColors.coral,
+      onPrimary: Color(0xFF240A02),
+      secondary: SabiColors.coral,
+      surface: SabiColors.inkRaised,
+      surfaceContainerHighest: SabiColors.inkHover,
       background: SabiColors.inkRaised,
     ),
     popupMenuTheme: PopupMenuThemeData(
         color: SabiColors.inkRaised,
         shape: RoundedRectangleBorder(
       side: BorderSide(color: Colors.white24),
-      borderRadius: BorderRadius.all(Radius.circular(8.0)),
+      borderRadius: BorderRadius.all(Radius.circular(14.0)),
     )),
   ).copyWith(
     extensions: <ThemeExtension<dynamic>>[
@@ -1062,6 +1068,11 @@ void showToast(String text,
 // - Remove argument "contentPadding", no need for it, all should look the same.
 // - Remove "required" for argument "content". See simple confirm dialog "delete peer", only title and actions are used. No need to "content: SizedBox.shrink()".
 // - Make dead code alive, transform arguments "onSubmit" and "onCancel" into correspondenting buttons "ConfirmOkButton", "CancelButton".
+/// Persian pages and dialogs read from the right.
+TextDirection appTextDirection() => translate('Ready') == 'آماده'
+    ? TextDirection.rtl
+    : TextDirection.ltr;
+
 class CustomAlertDialog extends StatelessWidget {
   const CustomAlertDialog(
       {Key? key,
@@ -1118,19 +1129,22 @@ class CustomAlertDialog extends StatelessWidget {
         }
         return KeyEventResult.ignored;
       },
-      child: AlertDialog(
-          scrollable: true,
-          title: title,
-          content: ConstrainedBox(
-            constraints: contentBoxConstraints,
-            child: content,
-          ),
-          actions: actions,
-          titlePadding: titlePadding ?? MyTheme.dialogTitlePadding(),
-          contentPadding:
-              MyTheme.dialogContentPadding(actions: actions is List),
-          actionsPadding: MyTheme.dialogActionsPadding(),
-          buttonPadding: MyTheme.dialogButtonPadding),
+      child: Directionality(
+        textDirection: appTextDirection(),
+        child: AlertDialog(
+            scrollable: true,
+            title: title,
+            content: ConstrainedBox(
+              constraints: contentBoxConstraints,
+              child: content,
+            ),
+            actions: actions,
+            titlePadding: titlePadding ?? MyTheme.dialogTitlePadding(),
+            contentPadding:
+                MyTheme.dialogContentPadding(actions: actions is List),
+            actionsPadding: MyTheme.dialogActionsPadding(),
+            buttonPadding: MyTheme.dialogButtonPadding),
+      ),
     );
   }
 }
@@ -3772,30 +3786,6 @@ Color? disabledTextColor(BuildContext context, bool enabled) {
   return enabled
       ? null
       : Theme.of(context).textTheme.titleLarge?.color?.withOpacity(0.6);
-}
-
-Widget loadPowered(BuildContext context) {
-  if (bind.mainGetBuildinOption(key: "hide-powered-by-me") == 'Y') {
-    return SizedBox.shrink();
-  }
-  return MouseRegion(
-    cursor: SystemMouseCursors.click,
-    child: GestureDetector(
-      onTap: () {
-        launchUrl(Uri.parse('https://rustdesk.com'));
-      },
-      child: Opacity(
-          opacity: 0.5,
-          child: Text(
-            translate("powered_by_me"),
-            overflow: TextOverflow.clip,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(fontSize: 9, decoration: TextDecoration.underline),
-          )),
-    ),
-  ).marginOnly(top: 6);
 }
 
 const _kDefaultLogoAsset = 'assets/logo.png';

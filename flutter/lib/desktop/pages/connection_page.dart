@@ -10,6 +10,9 @@ import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/sabi/sabi_bind.dart';
+import 'package:flutter_hbb/sabi/sabi_dialogs.dart';
+import 'package:flutter_hbb/sabi/sabi_palette.dart';
+import 'package:flutter_hbb/sabi/sabi_strings.dart';
 import 'package:flutter_hbb/sabi/sabi_ui.dart';
 import 'package:get/get.dart';
 import 'package:window_manager/window_manager.dart';
@@ -152,30 +155,12 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
   Widget _buildServerLine(BuildContext context) {
     final strings = sabiStrings();
-    final p = SabiPalette.of(context);
-    return Directionality(
-      textDirection: strings.fa ? TextDirection.rtl : TextDirection.ltr,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 26),
-        child: Obx(() {
-          final public = _svcIsUsingPublicServer.value;
-          return Row(children: [
-            Icon(public ? Icons.public_rounded : Icons.dns_rounded,
-                size: 15, color: p.muted),
-            const SizedBox(width: 8),
-            Text(public ? strings.publicServer : strings.ownServer,
-                style: TextStyle(fontSize: 12.5, color: p.muted)),
-            if (public && !bind.isDisableSettings())
-              TextButton(
-                onPressed: onUsePublicServerGuide,
-                child: Text(strings.setServer,
-                    style: TextStyle(fontSize: 12.5, color: p.turquoise)),
-              ),
-          ]);
-        }),
-      ),
-    );
+    return Obx(() => SabiFooter(
+          strings: strings,
+          picker: const SabiServerChooser(),
+          account: gFFI.userModel.displayNameOrUserName,
+          onAccount: bind.isDisableAccount() ? null : openSabiAccount,
+        ));
   }
 
   _buildConnStatusMsg() {
@@ -206,6 +191,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
       stateGlobal.svcStatus.value = SvcStatus.notReady;
     }
     _svcIsUsingPublicServer.value = await bind.mainIsUsingPublicServer();
+    await SabiServers.refresh();
     try {
       stateGlobal.videoConnCount.value = status['video_conn_count'] as int;
     } catch (_) {}
@@ -214,7 +200,12 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
 /// Connection page for connecting to a remote peer.
 class ConnectionPage extends StatefulWidget {
-  const ConnectionPage({Key? key}) : super(key: key);
+  const ConnectionPage({Key? key, this.computer, this.notice})
+      : super(key: key);
+
+  /// The card with the ID and password of this computer.
+  final Widget? computer;
+  final Widget? notice;
 
   @override
   State<ConnectionPage> createState() => _ConnectionPageState();
@@ -326,46 +317,38 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   @override
   Widget build(BuildContext context) {
-    final isOutgoingOnly = bind.isOutgoingOnly();
     final strings = sabiStrings();
-    return Column(
-      children: [
-        Expanded(
-            child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(26, 24, 26, 18),
-              child: ConnectDeck(
-                strings: strings,
-                field: _buildRemoteIDTextField(context, strings),
-                onConnect: onConnect,
-                onPaste: _pasteAndConnect,
-                actions: [
-                  SabiAction(Icons.folder_rounded, strings.files,
-                      (_) => onConnect(isFileTransfer: true)),
-                  if (!isTerminalMenuHidden())
-                    SabiAction(Icons.terminal_rounded, strings.terminal,
-                        (_) => onConnect(isTerminal: true)),
-                  if (!isViewCameraMenuHidden())
-                    SabiAction(Icons.videocam_rounded, strings.camera,
-                        (_) => onConnect(isViewCamera: true)),
-                  // `connect` routes this through the desktop path only.
-                  if (isDesktop && !isTcpTunnelingMenuHidden())
-                    SabiAction(Icons.lan_rounded, strings.tunnel,
-                        (_) => onConnect(isTcpTunneling: true)),
-                  SabiAction(Icons.how_to_reg_rounded, strings.askApproval,
-                      (at) => _showApprovalMenu(context, at)),
-                ],
-              ),
-            ),
-            Expanded(
-                child: PeerTabPage()
-                    .paddingSymmetric(horizontal: 20)),
-          ],
-        )),
-        if (!isOutgoingOnly) const Divider(height: 1),
-        if (!isOutgoingOnly) OnlineStatusWidget()
-      ],
+    return SabiHomeLayout(
+      strings: strings,
+      computer: widget.computer,
+      notice: widget.notice,
+      connect: ConnectDeck(
+        strings: strings,
+        field: _buildRemoteIDTextField(context, strings),
+        onConnect: onConnect,
+        onPaste: _pasteAndConnect,
+        onSave: bind.isDisableAccount() || bind.isDisableAb()
+            ? null
+            : () => saveComputerDialog(_idController.id),
+        actions: [
+          SabiAction(
+              '📁', strings.files, (_) => onConnect(isFileTransfer: true)),
+          if (!isTerminalMenuHidden())
+            SabiAction(
+                '💻', strings.terminal, (_) => onConnect(isTerminal: true)),
+          if (!isViewCameraMenuHidden())
+            SabiAction(
+                '📷', strings.camera, (_) => onConnect(isViewCamera: true)),
+          // `connect` routes this through the desktop path only.
+          if (isDesktop && !isTcpTunnelingMenuHidden())
+            SabiAction(
+                '🔌', strings.tunnel, (_) => onConnect(isTcpTunneling: true)),
+          SabiAction(
+              '🙋', strings.askApproval, (at) => _showApprovalMenu(context, at)),
+        ],
+      ),
+      devices: const PeerTabPage(),
+      footer: OnlineStatusWidget(),
     );
   }
 
@@ -567,7 +550,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                     maxHeight = maxHeight.clamp(0, 200);
 
                     return Align(
-                      alignment: Alignment.topLeft,
+                      alignment: AlignmentDirectional.topStart,
                       child: Container(
                           decoration: BoxDecoration(
                             boxShadow: [

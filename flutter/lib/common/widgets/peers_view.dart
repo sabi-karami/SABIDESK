@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:dynamic_layouts/dynamic_layouts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -16,6 +15,8 @@ import 'package:window_manager/window_manager.dart';
 import '../../common.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
+import '../../sabi/sabi_bind.dart';
+import '../../sabi/sabi_ui.dart';
 import 'peer_card.dart';
 
 typedef PeerFilter = bool Function(Peer peer);
@@ -187,26 +188,19 @@ class _PeersViewState extends State<_PeersView>
       child: Consumer<Peers>(builder: (context, peers, child) {
         if (peers.peers.isEmpty) {
           gFFI.peerTabModel.setCurrentTabCachedPeers([]);
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.sentiment_very_dissatisfied_rounded,
-                  color: Theme.of(context).tabBarTheme.labelColor,
-                  size: 40,
-                ).paddingOnly(bottom: 10),
-                Text(
-                  translate(
-                    _emptyMessages[widget.peers.loadEvent] ?? 'Empty',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).tabBarTheme.labelColor,
-                  ),
-                ),
-              ],
-            ),
+          final event = widget.peers.loadEvent;
+          final text = event == LoadEvent.addressBook
+              ? sabiStrings().savedEmpty
+              : translate(_emptyMessages[event] ?? 'Empty');
+          return SabiEmpty(
+            emoji: switch (event) {
+              LoadEvent.recent => '🪐',
+              LoadEvent.favorite => '💛',
+              LoadEvent.lan => '🔭',
+              _ => '⭐',
+            },
+            text: text,
+            direction: sabiTextDirection(text),
           );
         } else {
           return _buildPeersView(peers);
@@ -252,11 +246,7 @@ class _PeersViewState extends State<_PeersView>
               return !isPortrait
                   ? Obx(() => peerCardUiType.value == PeerUiType.list
                       ? Container(height: 45, child: visibilityChild)
-                      : peerCardUiType.value == PeerUiType.grid
-                          ? SizedBox(
-                              width: 220, height: 140, child: visibilityChild)
-                          : SizedBox(
-                              width: 220, height: 42, child: visibilityChild))
+                      : visibilityChild)
                   : Container(child: visibilityChild);
             }
 
@@ -282,9 +272,15 @@ class _PeersViewState extends State<_PeersView>
                               bottom: space / 2);
                         },
                       )
-                    : DynamicGridView.builder(
-                        gridDelegate: SliverGridDelegateWithWrapping(
-                            mainAxisSpacing: space / 2,
+                    : GridView.builder(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 250,
+                            mainAxisExtent:
+                                peerCardUiType.value == PeerUiType.grid
+                                    ? 138
+                                    : 48,
+                            mainAxisSpacing: space,
                             crossAxisSpacing: space),
                         itemCount: peers.length,
                         itemBuilder: (BuildContext context, int index) {

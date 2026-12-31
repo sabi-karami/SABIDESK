@@ -8,6 +8,7 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:get/get.dart';
 
 import '../common.dart';
+import '../sabi/sabi_bind.dart';
 import 'model.dart';
 
 enum PeerTabIndex {
@@ -30,6 +31,7 @@ class PeerTabModel with ChangeNotifier {
     'Address book',
     'Accessible devices',
   ];
+  static const List<String> emojis = ['🕘', '❤️', '📡', '⭐', '👥'];
   static const List<IconData> icons = [
     Icons.access_time_filled,
     Icons.star,
@@ -42,7 +44,8 @@ class PeerTabModel with ChangeNotifier {
     true,
     !isWeb && bind.mainGetLocalOption(key: "disable-discovery-panel") != "Y",
     !(bind.isDisableAb() || bind.isDisableAccount()),
-    !(bind.isDisableGroupPanel() || bind.isDisableAccount()),
+    // The account server has no groups.
+    false,
   ]);
   final List<bool> _isVisible = List.filled(maxTabCount, true, growable: false);
   List<bool> get isVisibleEnabled => () {
@@ -125,6 +128,7 @@ class PeerTabModel with ChangeNotifier {
   }
 
   String tabTooltip(int index) {
+    if (index == PeerTabIndex.ab.index) return sabiStrings().savedList;
     if (index >= 0 && index < tabNames.length) {
       return translate(tabNames[index]);
     }

@@ -1,98 +1,110 @@
 import 'package:flutter/material.dart';
 
-/// SABIDESK colours: glazed turquoise and saffron on deep ink, taken from
-/// Kashan star-and-cross tiles.
+/// SABIDESK colours: ink blue, persimmon, mint and amber.
 class SabiColors {
   SabiColors._();
 
-  static const accent = Color(0xFF0E9C90);
-  static const turquoise = Color(0xFF19C9B5);
-  static const saffron = Color(0xFFF2B63C);
-  static const pomegranate = Color(0xFFE5675B);
+  /// Dark enough for white text.
+  static const accent = Color(0xFFDB4724);
+  static const coral = Color(0xFFFF7452);
+  static const mint = Color(0xFF3DF5C4);
+  static const amber = Color(0xFFFFC24B);
+  static const danger = Color(0xFFFF5D7A);
 
-  static const inkDeep = Color(0xFF06181A);
-  static const ink = Color(0xFF0A1F22);
-  static const inkRaised = Color(0xFF0F2B2F);
-  static const inkLine = Color(0xFF1E474B);
+  static const inkDeep = Color(0xFF070B17);
+  static const ink = Color(0xFF0C1224);
+  static const inkRaised = Color(0xFF151D36);
+  static const inkHover = Color(0xFF1E2848);
+  static const inkLine = Color(0xFF2A365C);
 
-  static const porcelain = Color(0xFFF3F9F7);
-  static const porcelainRaised = Color(0xFFE4F0ED);
-  static const porcelainLine = Color(0xFFC9DDD9);
+  static const paper = Color(0xFFF1F0F7);
+  static const paperRaised = Color(0xFFE7E6F2);
+  static const paperLine = Color(0xFFD3D2E4);
 
-  /// Glazes behind the device cards. All dark enough for white text.
-  static const glazes = <Color>[
-    Color(0xFF0E6A66),
-    Color(0xFF1D4F7C),
-    Color(0xFF85560F),
-    Color(0xFF7B2F3C),
-    Color(0xFF37683C),
-    Color(0xFF54468A),
+  /// Two-colour facets behind the device cards, all fit for white text.
+  static const facets = <(Color, Color)>[
+    (Color(0xFFC43E3A), Color(0xFF6A1B4D)),
+    (Color(0xFF2B62D9), Color(0xFF2A1F7A)),
+    (Color(0xFF0B8174), Color(0xFF123B6B)),
+    (Color(0xFF8A3FD1), Color(0xFF3A1A78)),
+    (Color(0xFFB4570F), Color(0xFF6E1F3B)),
+    (Color(0xFF1C7FA6), Color(0xFF2B2A7C)),
   ];
 }
 
 class SabiPalette {
   const SabiPalette({
-    required this.panelTop,
-    required this.panelBottom,
+    required this.dark,
     required this.page,
+    required this.dock,
     required this.surface,
     required this.raised,
+    required this.edge,
     required this.line,
     required this.text,
     required this.muted,
-    required this.turquoise,
-    required this.onTurquoise,
-    required this.saffron,
+    required this.coral,
+    required this.coralEdge,
+    required this.onCoral,
+    required this.mint,
+    required this.amber,
     required this.danger,
-    required this.lattice,
   });
 
-  final Color panelTop;
-  final Color panelBottom;
+  final bool dark;
   final Color page;
+  final Color dock;
   final Color surface;
   final Color raised;
+
+  /// The visible side of anything that stands up from the page.
+  final Color edge;
   final Color line;
   final Color text;
   final Color muted;
-  final Color turquoise;
-  final Color onTurquoise;
-  final Color saffron;
+  final Color coral;
+  final Color coralEdge;
+  final Color onCoral;
+  final Color mint;
+  final Color amber;
   final Color danger;
-  final Color lattice;
 
-  static const dark = SabiPalette(
-    panelTop: Color(0xFF0D3337),
-    panelBottom: SabiColors.inkDeep,
+  static const night = SabiPalette(
+    dark: true,
     page: SabiColors.ink,
+    dock: SabiColors.inkDeep,
     surface: SabiColors.inkRaised,
-    raised: Color(0xFF16393D),
+    raised: SabiColors.inkHover,
+    edge: Color(0xFF050812),
     line: SabiColors.inkLine,
-    text: Color(0xFFEAF6F3),
-    muted: Color(0xFF93B4B1),
-    turquoise: SabiColors.turquoise,
-    onTurquoise: Color(0xFF04211F),
-    saffron: SabiColors.saffron,
-    danger: SabiColors.pomegranate,
-    lattice: Color(0xFF5FE0D0),
+    text: Color(0xFFF0F2FF),
+    muted: Color(0xFF9CA7CC),
+    coral: SabiColors.coral,
+    coralEdge: Color(0xFFA33013),
+    onCoral: Color(0xFF240A02),
+    mint: SabiColors.mint,
+    amber: SabiColors.amber,
+    danger: SabiColors.danger,
   );
 
-  static const light = SabiPalette(
-    panelTop: Color(0xFFCFE8E3),
-    panelBottom: Color(0xFFEDF6F4),
-    page: SabiColors.porcelain,
-    surface: Colors.white,
-    raised: SabiColors.porcelainRaised,
-    line: SabiColors.porcelainLine,
-    text: Color(0xFF0C2B2B),
-    muted: Color(0xFF50706E),
-    turquoise: Color(0xFF0A857A),
-    onTurquoise: Colors.white,
-    saffron: Color(0xFF9A6200),
-    danger: Color(0xFFB93C31),
-    lattice: Color(0xFF0A857A),
+  static const day = SabiPalette(
+    dark: false,
+    page: SabiColors.paper,
+    dock: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    raised: SabiColors.paperRaised,
+    edge: Color(0xFFC4C2DB),
+    line: SabiColors.paperLine,
+    text: Color(0xFF171B35),
+    muted: Color(0xFF5B6088),
+    coral: SabiColors.accent,
+    coralEdge: Color(0xFF8C260C),
+    onCoral: Colors.white,
+    mint: Color(0xFF00806A),
+    amber: Color(0xFF9A5B00),
+    danger: Color(0xFFC0264A),
   );
 
   static SabiPalette of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+      Theme.of(context).brightness == Brightness.dark ? night : day;
 }

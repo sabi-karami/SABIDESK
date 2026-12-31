@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: "1.0.0"
+  APP_VERSION: "1.6.0"
   RUST_VERSION: "1.75"
   LLVM_VERSION: "15.0.6"
   FLUTTER_VERSION: "3.24.5"
@@ -46,7 +46,7 @@ jobs:
     uses: ./.github/workflows/bridge.yml
 
   topmost:
-    uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
+    uses: ./.github/workflows/topmost.yml
     with:
       upload-artifact: true
       target: windows-2022
@@ -125,7 +125,7 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           architecture: x64
-      - name: Replace engine with rustdesk custom flutter engine
+      - name: Use the engine that opens several windows
         run: |
           flutter doctor -v
           flutter precache --windows
@@ -149,6 +149,10 @@ jobs:
       - name: Get Flutter packages
         working-directory: flutter
         run: flutter pub get --enforce-lockfile
+      - name: Test the update signing
+        run: |
+          pip3 install cryptography
+          python3 -m unittest discover -s res/update -p "test_*metadata*.py"
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
         with:
@@ -199,9 +203,8 @@ jobs:
         with:
           name: x86_64-pc-windows-msvc
 
-      - name: Build rustdesk
+      - name: Build SABIDESK
         run: |
-          # Windows: build RustDesk
           # --hwcodec is shared by all Windows targets; per-target extras (e.g. --vram) come from the matrix
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk

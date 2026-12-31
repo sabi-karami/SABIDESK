@@ -20,6 +20,8 @@ import 'package:get/get.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 
 import '../../common.dart';
+import '../../sabi/sabi_bind.dart';
+import '../../sabi/sabi_ui.dart';
 import 'dialog.dart';
 import 'login.dart';
 
@@ -41,9 +43,14 @@ class _AddressBookState extends State<AddressBook> {
   @override
   Widget build(BuildContext context) => Obx(() {
         if (!gFFI.userModel.isLogin) {
-          return Center(
-              child: ElevatedButton(
-                  onPressed: loginDialog, child: Text(translate("Login"))));
+          final strings = sabiStrings();
+          return SabiEmpty(
+            emoji: '⭐',
+            text: strings.savedEmpty,
+            direction: sabiDirection(strings),
+            button: strings.signIn,
+            onTap: loginDialog,
+          );
         } else if (gFFI.userModel.networkError.isNotEmpty) {
           return netWorkErrorWidget();
         } else {
@@ -310,7 +317,7 @@ class _AddressBookState extends State<AddressBook> {
               menuPos = RelativeRect.fromLTRB(x, y, x, y);
             },
             onPointerUp: (_) => _showMenu(menuPos),
-            child: build_more(context, invert: true)),
+            child: build_more(context)),
       ],
     );
   }

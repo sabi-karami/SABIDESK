@@ -1067,9 +1067,6 @@ pub fn is_modifier(evt: &KeyEvent) -> bool {
 }
 
 pub fn check_software_update() {
-    if is_custom_client() {
-        return;
-    }
     let opt = LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE);
     if config::option2bool(keys::OPTION_ENABLE_CHECK_UPDATE, &opt) {
         std::thread::spawn(move || allow_err!(do_check_software_update()));
@@ -1106,10 +1103,10 @@ pub(crate) fn release_id_from_update_url(update_url: &str) -> ResultType<String>
     };
     let segments = segments.collect::<Vec<_>>();
     let release_id = match segments.as_slice() {
-        ["rustdesk", "rustdesk", "releases", "tag", release_id] => *release_id,
-        ["rustdesk", "rustdesk", "releases", "tag", release_id, ""] => *release_id,
+        ["sabi-karami", "SABIDESK", "releases", "tag", release_id] => *release_id,
+        ["sabi-karami", "SABIDESK", "releases", "tag", release_id, ""] => *release_id,
         _ => bail!(
-            "Update URL is not a RustDesk release tag URL: {}",
+            "Update URL is not a SABIDESK release tag URL: {}",
             update_url
         ),
     };
@@ -1159,9 +1156,8 @@ fn clear_software_update_url() {
     *update_url = String::new();
 }
 
-fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
-    let resp: hbb_common::VersionCheckResponse = serde_json::from_slice(&bytes)?;
-    let response_url = resp.url;
+/// `response_url` is the page GitHub redirects `LATEST_RELEASE_URL` to.
+fn process_latest_release_url(response_url: String) -> ResultType<()> {
     let release_id = release_id_from_update_url(&response_url)?;
     let latest_release_version = display_version_from_release_id(&release_id)?;
 
@@ -1182,26 +1178,28 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
     Ok(())
 }
 
-// No need to check `danger_accept_invalid_cert` for now.
-// Because the url is always `https://api.rustdesk.com/version/latest`.
+/// Redirects to the page of the newest release. Unlike the GitHub API it has no hourly limit per
+/// address, which computers behind one shared address would use up together.
+const LATEST_RELEASE_URL: &str = "https://github.com/sabi-karami/SABIDESK/releases/latest";
+
+// No need to check `danger_accept_invalid_cert`, the url is always a github.com one.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
-    let (request, url) =
-        hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
+    let url = LATEST_RELEASE_URL.to_owned();
     let proxy_conf = Config::get_socks();
     let tls_url = get_url_for_tls(&url, &proxy_conf);
     let tls_type = get_cached_tls_type(tls_url);
     let is_tls_not_cached = tls_type.is_none();
     let tls_type = tls_type.unwrap_or(TlsType::Rustls);
     let client = create_http_client_async(tls_type, false);
-    let latest_release_response: ResultType<_> = match client.post(&url).json(&request).send().await
+    let latest_release_response: ResultType<_> = match client.head(&url).send().await
     {
         Ok(resp) => Ok((tls_type, resp)),
         Err(err) => {
             if is_tls_not_cached && err.is_request() {
                 let tls_type = TlsType::NativeTls;
                 let client = create_http_client_async(tls_type, false);
-                match client.post(&url).json(&request).send().await {
+                match client.head(&url).send().await {
                     Ok(resp) => Ok((tls_type, resp)),
                     Err(err) => Err(err.into()),
                 }
@@ -1210,7 +1208,7 @@ pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
             }
         }
     };
-    let response_bytes = match latest_release_response {
+    let latest_url = match latest_release_response {
         Ok((used_tls_type, response)) => {
             upsert_tls_cache(tls_url, used_tls_type, false);
             let status = response.status();
@@ -1219,12 +1217,12 @@ pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
                     "Software update check failed with HTTP status: {status}"
                 ))
             } else {
-                response.bytes().await.map_err(|err| err.into())
+                Ok(response.url().to_string())
             }
         }
         Err(err) => Err(err),
     };
-    let result = response_bytes.and_then(process_software_update_check_response);
+    let result = latest_url.and_then(process_latest_release_url);
     if result.is_err() {
         clear_software_update_url();
     }
@@ -1317,7 +1315,28 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "https://admin.rustdesk.com".to_owned()
+    ACCOUNT_SERVER.to_owned()
+}
+
+/// The server SABIDESK uses unless the user picks another one.
+pub const SABI_ID_SERVER: &str = "ir.sahebkarami.ir";
+const SABI_KEY: &str = "JOzulE4v5DAeRBciIDNXUPy5wj6gNhTh5vnOnJ4KXbI=";
+/// Sign-in and saved computers live here, whichever ID server is in use.
+pub const ACCOUNT_SERVER: &str = "https://ir.sahebkarami.ir:8443";
+
+fn url_host(url: &str) -> Option<String> {
+    let parsed = url::Url::parse(url)
+        .ok()
+        .filter(|parsed| parsed.has_host())
+        .or_else(|| url::Url::parse(&format!("http://{url}")).ok())?;
+    let host = parsed.host_str()?.to_ascii_lowercase();
+    Some(host.strip_suffix('.').unwrap_or(&host).to_owned())
+}
+
+/// Whether `url`, a host or an address, is on our own server. The account service there knows
+/// accounts and saved computers only, so device reports and audits have nowhere to go.
+pub fn is_account_server(url: &str) -> bool {
+    url_host(url).as_deref() == Some(SABI_ID_SERVER)
 }
 
 #[inline]
@@ -1381,7 +1400,7 @@ pub fn get_local_option(key: &str) -> String {
 
 pub fn get_audit_server(api: String, custom: String, typ: String) -> String {
     let url = get_api_server(api, custom);
-    if url.is_empty() || is_public(&url) {
+    if url.is_empty() || is_public(&url) || is_account_server(&url) {
         return "".to_owned();
     }
     format!("{}/api/audit/{}", url, typ)
@@ -1405,7 +1424,8 @@ fn can_fallback_to_raw_tcp(url: &str) -> bool {
 
 #[inline]
 fn should_use_tcp_proxy_for_api_url(url: &str, api_url: &str) -> bool {
-    if api_url.is_empty() || is_public(api_url) {
+    // The proxy is the ID server in use, which may be someone else's: a password must not go there.
+    if api_url.is_empty() || is_public(api_url) || is_account_server(api_url) {
         return false;
     }
 
@@ -2171,15 +2191,30 @@ pub async fn get_key(sync: bool) -> String {
             return lic.key;
         }
     }
+    let server_and_key = || {
+        (
+            Config::get_option("custom-rendezvous-server"),
+            Config::get_option("key"),
+        )
+    };
     #[cfg(target_os = "ios")]
-    let mut key = Config::get_option("key");
+    let (server, mut key) = server_and_key();
     #[cfg(not(target_os = "ios"))]
-    let mut key = if sync {
-        Config::get_option("key")
+    let (server, mut key) = if sync {
+        server_and_key()
     } else {
         let mut options = crate::ipc::get_options_async().await;
-        options.remove("key").unwrap_or_default()
+        (
+            options
+                .remove("custom-rendezvous-server")
+                .unwrap_or_default(),
+            options.remove("key").unwrap_or_default(),
+        )
     };
+    // A server without a key of its own falls back to the default key, which is only ours.
+    if key == SABI_KEY && !is_account_server(&server) {
+        key.clear();
+    }
     if key.is_empty() {
         key = config::RS_PUB_KEY.to_owned();
     }
@@ -2466,7 +2501,8 @@ pub fn create_symmetric_key_msg(their_pk_b: [u8; 32]) -> (Bytes, Bytes, secretbo
 
 #[inline]
 pub fn using_public_server() -> bool {
-    crate::get_custom_rendezvous_server(get_option("custom-rendezvous-server")).is_empty()
+    let server = crate::get_custom_rendezvous_server(get_option("custom-rendezvous-server"));
+    server.is_empty() || is_public(&server)
 }
 
 pub struct ThrottledInterval {
@@ -2519,10 +2555,17 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 fn apply_sabidesk_defaults() {
     *config::APP_NAME.write().unwrap() = "SABIDESK".to_owned();
     // Whoever passes the password or approval check gets every permission.
-    config::DEFAULT_SETTINGS
-        .write()
-        .unwrap()
-        .insert("access-mode".to_owned(), "full".to_owned());
+    let mut settings = config::DEFAULT_SETTINGS.write().unwrap();
+    for (k, v) in [
+        ("access-mode", "full"),
+        (keys::OPTION_CUSTOM_RENDEZVOUS_SERVER, SABI_ID_SERVER),
+        (keys::OPTION_KEY, SABI_KEY),
+        (keys::OPTION_API_SERVER, ACCOUNT_SERVER),
+        (keys::OPTION_ALLOW_AUTO_UPDATE, "Y"),
+    ] {
+        settings.insert(k.to_owned(), v.to_owned());
+    }
+    drop(settings);
     let mut local = config::DEFAULT_LOCAL_SETTINGS.write().unwrap();
     for (k, v) in [
         ("theme", "dark"),
@@ -3155,8 +3198,8 @@ mod tests {
     }
 
     #[test]
-    fn parses_stable_rustdesk_release_url() {
-        let update_url = "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6";
+    fn parses_stable_release_url() {
+        let update_url = "https://github.com/sabi-karami/SABIDESK/releases/tag/v1.4.6";
 
         assert_eq!(release_id_from_update_url(update_url).unwrap(), "v1.4.6");
         assert_eq!(display_version_from_release_id("v1.4.6").unwrap(), "1.4.6");
@@ -3169,19 +3212,20 @@ mod tests {
     #[test]
     fn rejects_untrusted_release_urls_and_unstable_versions() {
         for update_url in [
-            "http://github.com/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://github.com:8443/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://github.com:443/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://user@github.com/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://example.com/rustdesk/rustdesk/releases/tag/v1.4.6",
-            "https://github.com/other/rustdesk/releases/tag/v1.4.6",
-            "https://github.com/rustdesk/other/releases/tag/v1.4.6",
-            "https://github.com/rustdesk/rustdesk/releases/download/v1.4.6/rustdesk.exe",
-            "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6?x=1",
-            "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6#asset",
-            "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6/extra",
-            "https://github.com/rustdesk/rustdesk/releases/tag/v1%2F4%2F6",
-            "https://github.com/rustdesk/rustdesk/releases/tag/%2e%2e",
+            "http://github.com/sabi-karami/SABIDESK/releases/tag/v1.4.6",
+            "https://github.com:8443/sabi-karami/SABIDESK/releases/tag/v1.4.6",
+            "https://github.com:443/sabi-karami/SABIDESK/releases/tag/v1.4.6",
+            "https://user@github.com/sabi-karami/SABIDESK/releases/tag/v1.4.6",
+            "https://example.com/sabi-karami/SABIDESK/releases/tag/v1.4.6",
+            "https://github.com/rustdesk/rustdesk/releases/tag/v1.4.6",
+            "https://github.com/other/SABIDESK/releases/tag/v1.4.6",
+            "https://github.com/sabi-karami/other/releases/tag/v1.4.6",
+            "https://github.com/sabi-karami/SABIDESK/releases/download/v1.4.6/SABIDESK.exe",
+            "https://github.com/sabi-karami/SABIDESK/releases/tag/v1.4.6?x=1",
+            "https://github.com/sabi-karami/SABIDESK/releases/tag/v1.4.6#asset",
+            "https://github.com/sabi-karami/SABIDESK/releases/tag/v1.4.6/extra",
+            "https://github.com/sabi-karami/SABIDESK/releases/tag/v1%2F4%2F6",
+            "https://github.com/sabi-karami/SABIDESK/releases/tag/%2e%2e",
         ] {
             assert!(release_id_from_update_url(update_url).is_err());
         }
@@ -3311,6 +3355,21 @@ mod tests {
     }
 
     #[test]
+    fn recognizes_our_own_server() {
+        for url in [
+            ACCOUNT_SERVER,
+            SABI_ID_SERVER,
+            "ir.sahebkarami.ir:21116",
+            "IR.sahebkarami.ir.",
+        ] {
+            assert!(is_account_server(url), "{url}");
+        }
+        for url in ["", "ir.sahebkarami.ir.evil.test", "x@evil.test"] {
+            assert!(!is_account_server(url), "{url}");
+        }
+    }
+
+    #[test]
     fn test_api_server_from_bare_ipv6_rendezvous_server() {
         assert_eq!(
             get_api_server_("".to_owned(), "2001:db8::1".to_owned()),
@@ -3335,6 +3394,11 @@ mod tests {
         assert!(!should_use_tcp_proxy_for_api_url(
             "https://admin.rustdesk.com/api/login",
             "https://admin.rustdesk.com"
+        ));
+        // Passwords must not travel through whichever ID server is in use.
+        assert!(!should_use_tcp_proxy_for_api_url(
+            "https://ir.sahebkarami.ir:8443/api/login",
+            ACCOUNT_SERVER
         ));
         assert!(!should_use_tcp_proxy_for_api_url(
             "https://admin.example.com/api/login",

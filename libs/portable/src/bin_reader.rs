@@ -320,7 +320,7 @@ mod tests {
         let embedded = parse(blob(
             &[
                 ("./data/flutter_assets/assets/icon.ico", b"stock-icon"),
-                ("./librustdesk.dll", b"core"),
+                ("./sabidesk_core.dll", b"core"),
             ],
             "./rustdesk.exe",
         ))
@@ -350,6 +350,6 @@ mod tests {
                 .count(),
             1
         );
-        assert_eq!(entry(&files, "./librustdesk.dll").unwrap().raw, b"core");
+        assert_eq!(entry(&files, "./sabidesk_core.dll").unwrap().raw, b"core");
     }
 }

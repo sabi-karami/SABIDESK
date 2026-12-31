@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/sabi/sabi_bind.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -73,6 +74,9 @@ void showServerSettingsWithValue(
   const labelWidth = 120.0;
   const labelSpacing = 8.0;
   var isInProgress = false;
+  // Say nothing about the built-in public server's address.
+  final builtIn = serverConfig.idServer == SabiServers.public.idServer;
+  if (builtIn) serverConfig = ServerConfig();
   final idCtrl = TextEditingController(text: serverConfig.idServer);
   final relayCtrl = TextEditingController(text: serverConfig.relayServer);
   final apiCtrl = TextEditingController(text: serverConfig.apiServer);
@@ -91,6 +95,9 @@ void showServerSettingsWithValue(
 
   dialogManager.show((setState, close, context) {
     Future<bool> submit() async {
+      if (builtIn && controllers.every((c) => c.text.trim().isEmpty)) {
+        return true;
+      }
       setState(() {
         isInProgress = true;
       });

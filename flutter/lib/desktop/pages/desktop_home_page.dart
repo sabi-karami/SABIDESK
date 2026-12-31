@@ -17,6 +17,8 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/sabi/sabi_bind.dart';
+import 'package:flutter_hbb/sabi/sabi_dialogs.dart';
+import 'package:flutter_hbb/sabi/sabi_strings.dart';
 import 'package:flutter_hbb/sabi/sabi_ui.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_hbb/utils/platform_channel.dart';
@@ -59,16 +61,70 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final isIncomingOnly = bind.isIncomingOnly();
+    if (bind.isIncomingOnly()) {
+      return _buildBlock(
+          child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [buildLeftPane(context)],
+      ));
+    }
+    final strings = sabiStrings();
     return _buildBlock(
+      child: Directionality(
+        textDirection: sabiDirection(strings),
         child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        buildLeftPane(context),
-        if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildDock(context, strings),
+            Expanded(
+              child: Container(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: ConnectionPage(
+                  computer: bind.isOutgoingOnly() ? null : _buildThisComputer(),
+                  notice: _buildNotice(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDock(BuildContext context, SabiStrings strings) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    SabiDockItem page(String emoji, String label, SettingsTabKey key) =>
+        SabiDockItem(emoji, label, () => DesktopSettingPage.switch2page(key));
+    final keys = DesktopSettingPage.tabKeys;
+    final settings = !bind.isDisableSettings();
+    return SabiDock(
+      items: [
+        SabiDockItem('🏠', strings.home, () {}, selected: true),
+        if (settings && keys.contains(SettingsTabKey.network))
+          page('🛰️', strings.server, SettingsTabKey.network),
+        if (settings && keys.contains(SettingsTabKey.safety))
+          page('🔐', strings.security, SettingsTabKey.safety),
+        if (!bind.isDisableAccount())
+          SabiDockItem('👤', strings.account, openSabiAccount),
+        if (settings)
+          SabiDockItem('⚙️', strings.settings, DesktopTabPage.onAddSetting),
       ],
-    ));
+      tail: [
+        if (!isOptionFixed(kCommConfKeyTheme))
+          SabiDockItem(
+              dark ? '☀️' : '🌙',
+              dark ? strings.lightMode : strings.darkMode,
+              () => MyTheme.changeDarkMode(
+                  dark ? ThemeMode.light : ThemeMode.dark)),
+        if (!isOptionFixed(kCommConfKeyLang))
+          SabiDockItem('', strings.otherLanguage, () async {
+            final lang = strings.fa ? 'en' : 'fa';
+            await bind.mainSetLocalOption(key: kCommConfKeyLang, value: lang);
+            reloadAllWindows();
+            bind.mainChangeLanguage(lang: lang);
+          }, text: strings.fa ? 'EN' : 'فا'),
+      ],
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -79,16 +135,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget buildLeftPane(BuildContext context) {
     final isIncomingOnly = bind.isIncomingOnly();
     final isOutgoingOnly = bind.isOutgoingOnly();
-    if (!isIncomingOnly && !isOutgoingOnly) {
-      return _buildIdentityPanel(context);
-    }
     final children = <Widget>[
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
-      if (bind.isCustomClient())
-        Align(
-          alignment: Alignment.center,
-          child: loadPowered(context),
-        ),
       Align(
         alignment: Alignment.center,
         child: loadLogo(),
@@ -185,7 +233,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   bool? _wasOnline;
   DateTime _statusSince = DateTime.now();
 
-  Widget _buildIdentityPanel(BuildContext context) {
+  Widget _buildThisComputer() {
     final strings = sabiStrings();
     void copy(String text) {
       Clipboard.setData(ClipboardData(text: text));
@@ -208,12 +256,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             _wasOnline = online;
             _statusSince = DateTime.now();
           }
-          final help = buildHelpCards(stateGlobal.updateUrl.value);
           final oneTime = model.approveMode != 'click' &&
               model.verificationMethod != kUsePermanentPassword;
           return AnimatedBuilder(
             animation: Listenable.merge([model.serverId, model.serverPasswd]),
-            builder: (context, _) => IdentityPanel(
+            builder: (context, _) => ThisComputerCard(
               strings: strings,
               id: model.serverId.text,
               password: model.serverPasswd.text,
@@ -222,7 +269,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               onCopyId: () => copy(model.serverId.text),
               onCopyInvite: () => copy(SabiInvite.encode(model.serverId.text,
                   oneTime ? model.serverPasswd.text : null)),
-              onSettings: DesktopTabPage.onAddSetting,
               onStartService: () => start_service(true),
               onCopyPassword:
                   oneTime ? () => copy(model.serverPasswd.text) : null,
@@ -230,16 +276,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   oneTime ? () => bind.mainUpdateTemporaryPassword() : null,
               onPasswordSettings: bind.isDisableSettings()
                   ? null
-                  : () =>
-                      DesktopSettingPage.switch2page(SettingsTabKey.safety),
-              notice: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  buildPresetPasswordWarning(),
-                  if (help is SabiNotice || help is Column) help,
-                ],
-              ),
-              footer: loadPowered(context),
+                  : () => DesktopSettingPage.switch2page(SettingsTabKey.safety),
             ),
           );
         }),
@@ -247,12 +284,20 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
-  buildRightPane(BuildContext context) {
-    return Container(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: ConnectionPage(),
-    );
-  }
+  /// Brings its own space above, so nothing is left when it's empty.
+  Widget _buildNotice() => Obx(() {
+        // Read here so the macOS cards follow the service.
+        svcStopped.value;
+        final help = buildHelpCards(stateGlobal.updateUrl.value);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            buildPresetPasswordWarning(),
+            if (help is SabiNotice || help is Column)
+              Padding(padding: const EdgeInsets.only(top: 16), child: help),
+          ],
+        );
+      });
 
   buildIDBoard(BuildContext context) {
     final model = gFFI.serverModel;
@@ -508,14 +553,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         await start_service(true);
       });
     }
-    if (!bind.isCustomClient() &&
-        updateUrl.isNotEmpty &&
-        !isCardClosed &&
-        bind.mainUriPrefixSync().contains('rustdesk')) {
+    if (updateUrl.isNotEmpty && !isCardClosed) {
       final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
       String btnText = isToUpdate ? 'Update' : 'Download';
       GestureTapCallback onPressed = () async {
-        final Uri url = Uri.parse('https://rustdesk.com/download');
+        final Uri url = Uri.parse('$kSabiRepo/releases/latest');
         await launchUrl(url);
       };
       if (isToUpdate) {
@@ -531,7 +573,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           closeButton: true,
           help: isToUpdate ? 'Changelog' : null,
           link: isToUpdate
-              ? 'https://github.com/rustdesk/rustdesk/releases/tag/${bind.mainGetNewVersion()}'
+              ? '$kSabiRepo/releases/latest'
               : null);
     }
     if (systemError.isNotEmpty) {
@@ -565,19 +607,19 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           launchUrl(Uri.parse(
               'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'));
           watchIsCanScreenRecording = true;
-        }, help: 'Help', link: translate("doc_mac_permission"));
+        });
       } else if (!isOutgoingOnly && !bind.mainIsProcessTrusted(prompt: false)) {
         return buildInstallCard("Permissions", "config_acc", "Configure",
             () async {
           bind.mainIsProcessTrusted(prompt: true);
           watchIsProcessTrust = true;
-        }, help: 'Help', link: translate("doc_mac_permission"));
+        });
       } else if (!bind.mainIsCanInputMonitoring(prompt: false)) {
         return buildInstallCard("Permissions", "config_input", "Configure",
             () async {
           bind.mainIsCanInputMonitoring(prompt: true);
           watchIsInputMonitoring = true;
-        }, help: 'Help', link: translate("doc_mac_permission"));
+        });
       } else if (!isOutgoingOnly &&
           !svcStopped.value &&
           bind.mainIsInstalled() &&
@@ -616,24 +658,16 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             await mainSetBoolOption(kOptionAllowDrmCapture, true);
             setState(() {});
           },
-              marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
-              help: 'Help',
-              link: currentIsWayland
-                  ? 'https://rustdesk.com/docs/en/client/linux/#x11-required'
-                  : 'https://rustdesk.com/docs/en/client/linux/#login-screen'));
+              marginTop: LinuxCards.isEmpty ? 20.0 : 5.0));
         }
       } else if (bind.mainCurrentIsWayland()) {
         LinuxCards.add(buildInstallCard(
             "Warning", "wayland_experiment_tip", "", () async {},
-            marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
-            help: 'Help',
-            link: 'https://rustdesk.com/docs/en/client/linux/#x11-required'));
+            marginTop: LinuxCards.isEmpty ? 20.0 : 5.0));
       } else if (bind.mainIsLoginWayland()) {
         LinuxCards.add(buildInstallCard("Warning",
             "Login screen using Wayland is not supported", "", () async {},
-            marginTop: LinuxCards.isEmpty ? 20.0 : 5.0,
-            help: 'Help',
-            link: 'https://rustdesk.com/docs/en/client/linux/#login-screen'));
+            marginTop: LinuxCards.isEmpty ? 20.0 : 5.0));
       }
       if (LinuxCards.isNotEmpty) {
         return Column(
