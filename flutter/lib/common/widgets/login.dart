@@ -859,7 +859,7 @@ Future<bool?> _openLoginDialog() async {
       } on RequestException catch (err) {
         passwordMsg = translate(err.cause);
       } catch (err) {
-        passwordMsg = "Unknown Error: $err";
+        passwordMsg = _safeAccountError(err);
       }
       curOP.value = '';
       setState(() => isInProgress = false);
@@ -874,12 +874,6 @@ Future<bool?> _openLoginDialog() async {
                 const SizedBox(height: 8.0),
                 // NOT use Offstage to wrap LinearProgressIndicator
                 if (inProgress) const LinearProgressIndicator(),
-                if (!inProgress && error is! RequestException)
-                  Text(
-                    translate('network_error_tip'),
-                    style: const TextStyle(fontSize: 12),
-                    textAlign: TextAlign.center,
-                  ),
                 TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.primary,
@@ -889,7 +883,7 @@ Future<bool?> _openLoginDialog() async {
                 ),
                 if (!inProgress)
                   SelectableText(
-                    error.toString(),
+                    _safeAccountError(error),
                     style: const TextStyle(fontSize: 11, color: Colors.red),
                     textAlign: TextAlign.center,
                   ),
@@ -1076,7 +1070,7 @@ Future<bool?> verificationCodeDialog(
       } on RequestException catch (err) {
         errorText = translate(err.cause);
       } catch (err) {
-        errorText = "Unknown Error: $err";
+        errorText = _safeAccountError(err);
       }
 
       setState(() => isInProgress = false);
@@ -1165,4 +1159,16 @@ void logOutConfirmDialog() {
       onCancel: close,
     );
   });
+}
+
+String _safeAccountError(Object error) {
+  final text = error.toString().toLowerCase();
+  if (text.contains('certificate') || text.contains('handshake') ||
+      text.contains('tls') || text.contains('-2146893018')) {
+    return 'ارتباط امن با سرور حساب برقرار نشد. تاریخ و ساعت دستگاه را بررسی کنید و دوباره تلاش کنید.';
+  }
+  if (text.contains('timeout') || text.contains('timed out')) {
+    return 'سرور حساب به‌موقع پاسخ نداد. کمی بعد دوباره تلاش کنید.';
+  }
+  return 'ارتباط با سرور حساب برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';
 }
